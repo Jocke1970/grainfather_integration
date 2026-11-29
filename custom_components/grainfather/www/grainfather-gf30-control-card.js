@@ -881,7 +881,7 @@ class GrainfatherGf30ControlCard extends LitElement {
         <div class="header">
           <div>
             <div class="title">${this._config.name}</div>
-            <div class="subtitle">Supervised target control</div>
+            <div class="subtitle">${this._t('supervised')}</div>
           </div>
           <div class="badges">
             ${[controller, mqtt].map((status) => html`
@@ -895,53 +895,51 @@ class GrainfatherGf30ControlCard extends LitElement {
 
         ${issues.length ? html`
           <div class="result error">
-            Some configured entities are missing or unavailable.
-            Open diagnostics below to find the affected entity IDs.
+            ${this._t('entity_error')}
           </div>
         ` : nothing}
 
         ${tempState && targetState && controller.key === 'online' ? html`
           <div class="temperatures">
             <div class="metric">
-              <div class="metric-label">Aktuell</div>
+              <div class="metric-label">${this._t('current')}</div>
               <div class="metric-value current">${_fmtTemp(currentTemp)}</div>
             </div>
             <div class="metric">
-              <div class="metric-label">Target</div>
+              <div class="metric-label">${this._t('target')}</div>
               <div class="metric-value target">${_fmtTemp(currentTarget)}</div>
             </div>
           </div>
 
           ${!telemetryLive ? html`
             <p class="notice">
-              MQTT telemetry is not confirmed fresh. Values may be
-              REST/history fallback; target writes are disabled.
+              ${this._t('mqtt_fallback')}
             </p>
           ` : nothing}
 
           <div class="status-row">
             <div class="status ${telemetryLive && heating === true ? 'heat' : ''}">
               ${!telemetryLive || heating == null
-                ? 'Värme —' : heating ? '🔥 Värmer' : 'Värme av'}
+                ? this._t('heat_unknown') : heating ? this._t('heating') : this._t('heat_off')}
             </div>
             <div class="status ${telemetryLive && cooling === true ? 'cool' : ''}">
               ${!telemetryLive || cooling == null
-                ? 'Kyla —' : cooling ? '❄️ Kyler' : 'Kyla av'}
+                ? this._t('cool_unknown') : cooling ? this._t('cooling') : this._t('cool_off')}
             </div>
             <div class="status ${telemetryLive && controlActive === true ? 'active' : ''}">
               ${!telemetryLive || controlActive == null
-                ? 'Kontroll —' : controlActive ? '✓ Kontroll' : 'Kontroll av'}
+                ? this._t('control_unknown') : controlActive ? this._t('control_active') : this._t('control_off')}
             </div>
           </div>
 
           <div class="control">
-            <div class="control-label">Ny target</div>
+            <div class="control-label">${this._t('new_target')}</div>
             <div class="target-editor">
               <button
                 class="step-btn"
                 ?disabled=${this._busy || draft == null || !canWrite}
                 @click=${() => this._nudge(-step)}
-                aria-label="Sänk target"
+                aria-label="${this._t('decrease_target')}"
               >−</button>
               <input
                 type="number"
@@ -956,15 +954,15 @@ class GrainfatherGf30ControlCard extends LitElement {
                 class="step-btn"
                 ?disabled=${this._busy || draft == null || !canWrite}
                 @click=${() => this._nudge(step)}
-                aria-label="Höj target"
+                aria-label="${this._t('increase_target')}"
               >+</button>
             </div>
             <div class="delta">
               ${delta == null
                 ? nothing
                 : Math.abs(delta) < 0.001
-                  ? 'Oförändrad'
-                  : `${delta > 0 ? '+' : ''}${delta.toFixed(1)} °C från nuvarande target`}
+                  ? this._t('unchanged')
+                  : this._t('target_delta', { delta: `${delta > 0 ? '+' : ''}${delta.toFixed(1)}` })}
             </div>
 
             ${!this._armed ? html`
@@ -973,52 +971,51 @@ class GrainfatherGf30ControlCard extends LitElement {
                 ?disabled=${this._busy || !canWrite || !changed}
                 @click=${this._arm}
               >
-                ${this._busy ? 'Väntar på GF30…' : 'ARMERA TARGETÄNDRING'}
+                ${this._busy ? this._t('waiting') : this._t('arm')}
               </button>
             ` : html`
               <div class="confirm-box">
-                <div class="confirm-title">Bekräfta target ${_fmtTemp(draft)}</div>
+                <div class="confirm-title">${this._t('confirm_target', { target: _fmtTemp(draft) })}</div>
                 <div class="confirm-copy">
-                  GF30 får ett command 0.
-                  Tjänsten lyckas först efter färsk MQTT-readback.
+                  ${this._t('confirm_info')}
                 </div>
                 <div class="confirm-actions">
-                  <button class="cancel-btn" @click=${this._cancel}>Avbryt</button>
+                  <button class="cancel-btn" @click=${this._cancel}>${this._t('cancel')}</button>
                   <button
                     class="action-btn confirm"
                     ?disabled=${this._busy || !canWrite}
                     @click=${this._apply}
                   >
-                    APPLY ${_fmtTemp(draft)}
+                    ${this._t('apply', { target: _fmtTemp(draft) })}
                   </button>
                 </div>
               </div>
             `}
             ${!canWrite ? html`
               <p class="notice">
-                Target writes disabled until controller, MQTT telemetry,
-                entity mapping and current target are verified.
+                ${this._t('unavailable_controls')}
               </p>
             ` : nothing}
             <div class="fineprint">
-              Device ID: ${deviceId ?? '—'} · Tillåtet intervall:
-              ${Number(this._config.min).toFixed(1)}–${Number(this._config.max).toFixed(1)} °C.
-              Ingen direkt heater/cooling/mode-styrning exponeras av kortet.
+              ${this._t('bounds', {
+                id: deviceId ?? '—',
+                min: Number(this._config.min).toFixed(1),
+                max: Number(this._config.max).toFixed(1),
+              })}
             </div>
           </div>
         ` : html`
           <p class="notice">
-            Controller unavailable or missing required entities.
-            Control is hidden; diagnostics remain accessible below.
+            ${this._t('missing_controller')}
           </p>
         `}
 
         ${result
-          ? html`<div class="result ${result.state}">Last target write: ${result.text}</div>`
+          ? html`<div class="result ${result.state}">${this._t('last_write')} ${result.text}</div>`
           : nothing}
 
         <details class="diagnostics">
-          <summary>Connection diagnostics / entity mapping</summary>
+          <summary>${this._t('diagnostics')}</summary>
           <div class="diag-grid">
             ${this._diagnosticRows().map(([name, value]) => html`
               <div class="diag-row">
@@ -1028,19 +1025,18 @@ class GrainfatherGf30ControlCard extends LitElement {
           </div>
           ${issues.length ? html`
             <div class="entity-help">
-              <strong>Configured entities needing attention:</strong>
+              <strong>${this._t('needs_attention')}</strong>
               <ul>${issues.map((issue) => html`<li>${issue}</li>`)}</ul>
             </div>
           ` : nothing}
           <div class="entity-help">
-            <strong>Available Grainfather temperature/online entities:</strong>
+            <strong>${this._t('available_entities')}</strong>
             ${this._suggestedEntities().length ? html`
               <ul>${this._suggestedEntities().map((id) => html`<li>${id}</li>`)}</ul>
             ` : html`
-              <p>None found. Check Developer Tools → States and the Grainfather device.</p>
+              <p>${this._t('none_found')}</p>
             `}
-            Entity IDs vary between Home Assistant installations. Update the
-            card YAML with the actual IDs; no automatic controller selection is made.
+            ${this._t('yaml_hint')}
           </div>
         </details>
       </ha-card>
