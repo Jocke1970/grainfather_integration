@@ -794,30 +794,25 @@ class GrainfatherGf30ControlCard extends LitElement {
 
   _result() {
     const attrs = this._temperatureState()?.attributes || {};
-    if (this._error) {
-      return { state: 'error', text: this._error };
-    }
-
+    if (this._error) return { state: 'error', text: this._error };
     const result = attrs.target_write_last_result;
     if (!result) return null;
-
-    const requested = attrs.target_write_last_requested_value;
-    const readback = attrs.target_write_last_readback_value;
-
+    const requested = _fmtTemp(attrs.target_write_last_requested_value);
+    const readback = _fmtTemp(attrs.target_write_last_readback_value);
     if (result === 'pending') {
-      return { state: 'pending', text: `Väntar på MQTT-readback för ${_fmtTemp(requested)}…` };
+      return { state: 'pending', text: this._t('pending_readback', { target: requested }) };
     }
     if (result === 'verified') {
-      return { state: 'verified', text: `Verifierad av GF30: ${_fmtTemp(readback)}` };
+      return { state: 'verified', text: this._t('verified_readback', { target: readback }) };
     }
     if (result === 'mismatch') {
       return {
         state: 'mismatch',
-        text: `Readback avviker: begärt ${_fmtTemp(requested)}, fick ${_fmtTemp(readback)}`,
+        text: this._t('mismatch_readback', { requested, received: readback }),
       };
     }
     if (result === 'timeout') {
-      return { state: 'timeout', text: `Timeout: GF30 verifierade inte ${_fmtTemp(requested)}` };
+      return { state: 'timeout', text: this._t('timeout_readback', { target: requested }) };
     }
     return { state: String(result), text: String(result) };
   }
