@@ -173,6 +173,22 @@ class GrainfatherFermDeviceLiveBinarySensor(
         return _ferm_device_info(device, self.coordinator.data)
 
     @property
+    def extra_state_attributes(self) -> dict[str, int | str] | None:
+        """Bind each live controller flag to its Grainfather fermentation device.
+
+        Dashboard cards must not associate binary sensors by entity names,
+        because those names are installation-dependent and may be renamed.
+        """
+        device = self._device
+        if device is None or device.device_id is None:
+            return None
+        return {
+            "grainfather_entity_type": "fermentation_device",
+            "grainfather_measurement": self._key,
+            "device_id": device.device_id,
+        }
+
+    @property
     def is_on(self) -> bool | None:
         device = self._device
         if device is None or not device.esp_chip_id:
