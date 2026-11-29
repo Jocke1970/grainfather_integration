@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from 'https://unpkg.com/lit@3.3.0/index.js?module';
+import { gf30T } from './grainfather-gf30-i18n.js';
 
 const DEFAULT_MIN = 0;
 const DEFAULT_MAX = 40;
@@ -89,10 +90,10 @@ function _gf30Discover(hass, registry) {
       flags[key] = candidates.length === 1 ? candidates[0][0] : undefined;
     }
     const issues = [];
-    if (conflicts.length > 1) issues.push('Duplicate Grainfather device ID');
-    if (targets.length !== 1) issues.push(
-      targets.length ? 'Ambiguous target sensors' : 'Missing target sensor',
-    );
+    if (conflicts.length > 1) issues.push(gf30T(hass, 'mapping_duplicate'));
+    if (targets.length !== 1) issues.push(gf30T(hass,
+      targets.length ? 'mapping_ambiguous_target' : 'mapping_missing_target',
+    ));
     const nameFromHa = byDeviceId.get(haDeviceId)?.name_by_user
       || byDeviceId.get(haDeviceId)?.name;
     const nameFromState = (temp.attributes?.friendly_name || '')
@@ -505,7 +506,7 @@ class GrainfatherGf30ControlCard extends LitElement {
       this._armed = false;
       this._armedTarget = null;
       this._armedDeviceId = null;
-      this._error = 'GF30 connection or mapping changed; arm the target again.';
+      this._error = this._t('arm_disconnected');
     }
   }
 
@@ -527,6 +528,10 @@ class GrainfatherGf30ControlCard extends LitElement {
 
   getCardSize() {
     return 5;
+  }
+
+  _t(key, values) {
+    return gf30T(this.hass, key, values);
   }
 
   _state(entityId) {
@@ -585,25 +590,25 @@ class GrainfatherGf30ControlCard extends LitElement {
       const entity = this._entityBelongsToDevice(configured)
         ? this._state(configured) : undefined;
       if (!entity) {
-        return { key: 'unknown', label: 'CONTROLLER UNKNOWN', icon: 'mdi:help-network' };
+        return { key: 'unknown', label: this._t('controller_unknown'), icon: 'mdi:help-network' };
       }
       if (entity.state === 'on') {
-        return { key: 'online', label: 'CONTROLLER ONLINE', icon: 'mdi:lan-connect' };
+        return { key: 'online', label: this._t('controller_online'), icon: 'mdi:lan-connect' };
       }
       if (entity.state === 'off') {
-        return { key: 'offline', label: 'CONTROLLER OFFLINE', icon: 'mdi:lan-disconnect' };
+        return { key: 'offline', label: this._t('controller_offline'), icon: 'mdi:lan-disconnect' };
       }
-      return { key: 'unknown', label: 'CONTROLLER UNKNOWN', icon: 'mdi:help-network' };
+      return { key: 'unknown', label: this._t('controller_unknown'), icon: 'mdi:help-network' };
     }
 
     const online = this._temperatureState()?.attributes?.controller_online;
     if (online === true) {
-      return { key: 'online', label: 'CONTROLLER ONLINE', icon: 'mdi:lan-connect' };
+      return { key: 'online', label: this._t('controller_online'), icon: 'mdi:lan-connect' };
     }
     if (online === false) {
-      return { key: 'offline', label: 'CONTROLLER OFFLINE', icon: 'mdi:lan-disconnect' };
+      return { key: 'offline', label: this._t('controller_offline'), icon: 'mdi:lan-disconnect' };
     }
-    return { key: 'unknown', label: 'CONTROLLER UNKNOWN', icon: 'mdi:help-network' };
+    return { key: 'unknown', label: this._t('controller_unknown'), icon: 'mdi:help-network' };
   }
 
   _mqttStatus() {
@@ -613,24 +618,24 @@ class GrainfatherGf30ControlCard extends LitElement {
     const fresh = attrs.live_mqtt_event_fresh;
 
     if (connected === false) {
-      return { key: 'offline', label: 'MQTT DISCONNECTED', icon: 'mdi:cloud-off-outline' };
+      return { key: 'offline', label: this._t('mqtt_disconnected'), icon: 'mdi:cloud-off-outline' };
     }
     if (connected !== true) {
-      return { key: 'unknown', label: 'MQTT UNKNOWN', icon: 'mdi:help-network' };
+      return { key: 'unknown', label: this._t('mqtt_unknown'), icon: 'mdi:help-network' };
     }
     if (subscribed === false) {
-      return { key: 'warning', label: 'MQTT NOT SUBSCRIBED', icon: 'mdi:cloud-alert' };
+      return { key: 'warning', label: this._t('mqtt_not_subscribed'), icon: 'mdi:cloud-alert' };
     }
     if (subscribed !== true) {
-      return { key: 'unknown', label: 'MQTT UNKNOWN', icon: 'mdi:help-network' };
+      return { key: 'unknown', label: this._t('mqtt_unknown'), icon: 'mdi:help-network' };
     }
     if (fresh === false) {
-      return { key: 'warning', label: 'MQTT STALE', icon: 'mdi:clock-alert-outline' };
+      return { key: 'warning', label: this._t('mqtt_stale'), icon: 'mdi:clock-alert-outline' };
     }
     if (fresh !== true) {
-      return { key: 'unknown', label: 'MQTT FRESHNESS UNKNOWN', icon: 'mdi:help-network' };
+      return { key: 'unknown', label: this._t('mqtt_freshness_unknown'), icon: 'mdi:help-network' };
     }
-    return { key: 'online', label: 'MQTT LIVE', icon: 'mdi:cloud-check-outline' };
+    return { key: 'online', label: this._t('mqtt_live'), icon: 'mdi:cloud-check-outline' };
   }
 
   _entityIssues() {
@@ -759,7 +764,7 @@ class GrainfatherGf30ControlCard extends LitElement {
       this._armed = false;
       this._armedTarget = null;
       this._armedDeviceId = null;
-      this._error = 'Target or controller changed since arming; review and confirm again.';
+      this._error = this._t('arm_changed');
       return;
     }
 
