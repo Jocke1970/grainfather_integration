@@ -5,6 +5,28 @@ Upstream: `fidley/grainfather_integration:main`
 Initial upstream base: `f57106cb0f126b387257d47ad6a9d12e7f02b5c7`
 
 
+## 2026.11.0b3 — Localizations (release candidate)
+
+- Added standalone GF30 localization module with English, Swedish, Polish and
+  German dictionaries, with consistent keys and automatic HA language selection.
+- Localized the single-GF30 control panel and multi-GF30 overview, status,
+  diagnostics, safe apply flow and visual card editors.
+- Added Home Assistant integration translations in sv.json, pl.json and de.json,
+  matching strings.json/en.json without changing backend behavior.
+- Extended existing Fermentation Device, Brew Session v3 and On Tap cards with
+  Swedish and German, retaining English and Polish support.
+- Added translation key/placeholder parity tests, localized-card smoke tests
+  and syntax checks for the new JS module.
+- No changes to ESP/MQTT protocol, target-write service or its confirmation and
+  fresh-readback safety gates.
+- Real-world tester confirmed b2 works with two `prd-WFC-B12-...` controllers,
+  accepted MQTT subscriptions/live events, correct per-device UI and target
+  commands (temperature change events received).
+
+Release gate: pytest, frontend checks, Ruff, Hassfest and HACS Validate must
+pass on the exact b3 release candidate. Translation review by native speakers
+is welcome; published release status will be recorded after validation.
+
 ## 2026.11.0b2 — Multi-GF30 UI and visual editors (published)
 
 - A new `custom:grainfather-gf30-overview-card` automatically displays all
