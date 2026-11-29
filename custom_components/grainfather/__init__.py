@@ -35,6 +35,8 @@ _GF30_CONTROL_CARD_URL = "/grainfather/grainfather-gf30-control-card.js"
 _GF30_CONTROL_CARD_PATH = (
     Path(__file__).parent / "www" / "grainfather-gf30-control-card.js"
 )
+_GF30_I18N_URL = "/grainfather/grainfather-gf30-i18n.js"
+_GF30_I18N_PATH = Path(__file__).parent / "www" / "grainfather-gf30-i18n.js"
 _CARD_RESOURCES_KEY = f"{__name__}_card_registered"
 _CARD_FRONTEND_KEY = f"{__name__}_card_frontend_registered"
 
@@ -310,6 +312,11 @@ async def _async_register_card_resources(hass: HomeAssistant) -> None:
             StaticPathConfig(
                 url_path=_GF30_CONTROL_CARD_URL,
                 path=str(_GF30_CONTROL_CARD_PATH),
+                cache_headers=False,
+            ),
+            StaticPathConfig(
+                url_path=_GF30_I18N_URL,
+                path=str(_GF30_I18N_PATH),
                 cache_headers=False,
             ),
         ]
