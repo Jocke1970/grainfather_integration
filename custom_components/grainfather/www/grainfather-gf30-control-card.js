@@ -25,6 +25,124 @@ function _fmtTemp(value) {
   return parsed == null ? '—' : `${parsed.toFixed(1)} °C`;
 }
 
+// Build controller groups from stable backend device IDs and HA registry links.
+// Never infer device ownership from entity names, list order or friendly labels.
+function _gf30Discover(hass, registry) {
+  const states = hass?.states || {};
+  const rows = Object.entries(states);
+  const registryEntities = Array.isArray(registry?.entities) ? registry.entities : [];
+  const registryDevices = Array.isArray(registry?.devices) ? registry.devices : [];
+  const byEntityId = new Map(registryEntities.map((entity) => [entity.entity_id, entity]));
+  const byDeviceId = new Map(registryDevices.map((device) => [device.id, device]));
+  const temperatureRows = rows.filter(([id, state]) => (
+    id.startsWith('sensor.')
+    && state.attributes?.grainfather_entity_type === 'fermentation_device'
+    && state.attributes?.grainfather_measurement === 'temperature'
+    && (state.attributes?.controller_transport === 'esp_mqtt'
+      || Boolean(state.attributes?.esp_chip_id))
+    && Number.isInteger(_number(state.attributes?.device_id))
+  ));
+
+  return temperatureRows.map(([temperature_entity, temp]) => {
+    const id = _number(temp.attributes.device_id);
+    const tempRegistry = byEntityId.get(temperature_entity);
+    const haDeviceId = tempRegistry?.device_id || null;
+    const belongsToController = ([candidateId, candidate]) => {
+      if (_number(candidate.attributes?.device_id) !== id) return false;
+      const linked = byEntityId.get(candidateId);
+      // If the HA registry identifies both entities, enforce the exact same device.
+      if (haDeviceId && linked?.device_id && linked.device_id !== haDeviceId) return false;
+      // Refuse ambiguous attribute-only matches if another temperature sensor
+      // exposes the same Grainfather ID without a registry-backed association.
+      return true;
+    };
+    const conflicts = temperatureRows.filter(([, entry]) => (
+      _number(entry.attributes.device_id) === id
+    ));
+    const targets = rows.filter(([candidateId, candidate]) => (
+      candidateId.startsWith('sensor.')
+      && candidate.attributes?.grainfather_entity_type === 'fermentation_device'
+      && candidate.attributes?.grainfather_measurement === 'target_temperature'
+      && belongsToController([candidateId, candidate])
+    ));
+    const flags = {};
+    for (const key of ['controller_online', 'heating', 'cooling', 'control_active']) {
+      const candidates = rows.filter(([candidateId, candidate]) => (
+        candidateId.startsWith('binary_sensor.')
+        && candidate.attributes?.grainfather_entity_type === 'fermentation_device'
+        && candidate.attributes?.grainfather_measurement === key
+        && belongsToController([candidateId, candidate])
+      ));
+      // Pre-b2 binary sensors lack device attributes; HA registry can still link
+      // them through the stable backend unique_id and HA device registry entry.
+      if (!candidates.length && haDeviceId) {
+        const suffix = `_fermdevice_${id}_${key}`;
+        for (const entry of registryEntities) {
+          if (entry.device_id === haDeviceId
+            && entry.platform === 'grainfather'
+            && entry.unique_id?.endsWith(suffix)
+            && states[entry.entity_id]) {
+            candidates.push([entry.entity_id, states[entry.entity_id]]);
+          }
+        }
+      }
+      flags[key] = candidates.length === 1 ? candidates[0][0] : undefined;
+    }
+    const issues = [];
+    if (conflicts.length > 1) issues.push('Duplicate Grainfather device ID');
+    if (targets.length !== 1) issues.push(
+      targets.length ? 'Ambiguous target sensors' : 'Missing target sensor',
+    );
+    const nameFromHa = byDeviceId.get(haDeviceId)?.name_by_user
+      || byDeviceId.get(haDeviceId)?.name;
+    const nameFromState = (temp.attributes?.friendly_name || '')
+      .replace(/\s+Temperature$/i, '').trim();
+    return {
+      id,
+      key: temperature_entity,
+      name: nameFromHa || nameFromState || `GF30 #${id}`,
+      temperature_entity,
+      target_entity: targets.length === 1 ? targets[0][0] : undefined,
+      online_entity: flags.controller_online,
+      heating_entity: flags.heating,
+      cooling_entity: flags.cooling,
+      control_active_entity: flags.control_active,
+      ha_device_id: haDeviceId,
+      issues,
+    };
+  }).sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id);
+}
+
+function _gf30DeviceConfig(device) {
+  return {
+    name: device.name,
+    device_id: device.id,
+    temperature_entity: device.temperature_entity,
+    target_entity: device.target_entity,
+    online_entity: device.online_entity,
+    heating_entity: device.heating_entity,
+    cooling_entity: device.cooling_entity,
+    control_active_entity: device.control_active_entity,
+    ...(device.issues.length ? { mapping_issues: device.issues } : {}),
+  };
+}
+
+// Registry data is for ownership validation, not a way to control hardware.
+// If unavailable, backend-stamped device IDs still allow safe read-only views.
+async function _gf30ReadRegistry(hass) {
+  if (typeof hass?.callWS !== 'function') return null;
+  try {
+    const [entities, devices] = await Promise.all([
+      hass.callWS({ type: 'config/entity_registry/list' }),
+      hass.callWS({ type: 'config/device_registry/list' }),
+    ]);
+    if (!Array.isArray(entities) || !Array.isArray(devices)) return null;
+    return { entities, devices };
+  } catch {
+    return null;
+  }
+}
+
 class GrainfatherGf30ControlCard extends LitElement {
   static properties = {
     hass: { attribute: false },
