@@ -7,8 +7,13 @@ const vm = require('node:vm');
 const sourcePath = path.resolve(
   __dirname, '../custom_components/grainfather/www/grainfather-gf30-control-card.js',
 );
+const i18nPath = path.resolve(
+  __dirname, '../custom_components/grainfather/www/grainfather-gf30-i18n.js',
+);
+const i18nSource = fs.readFileSync(i18nPath, 'utf8')
+  .replace(/^export /gm, '');
 const source = fs.readFileSync(sourcePath, 'utf8')
-  .replace(/^import .*?;\r?\n/, '');
+  .replace(/^import .*?;\r?\n/gm, '');
 
 const html = (strings, ...values) => strings.reduce(
   (result, chunk, index) => result + chunk + (index < values.length ? String(values[index]) : ''),
@@ -27,12 +32,14 @@ const context = {
   CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
   document: { createElement: (name) => ({ name }) },
 };
-vm.runInNewContext(source + `
+vm.runInNewContext(i18nSource + '\n' + source + `
 this.Card = GrainfatherGf30ControlCard;
 this.Overview = GrainfatherGf30OverviewCard;
 this.CardEditor = GrainfatherGf30ControlCardEditor;
 this.OverviewEditor = GrainfatherGf30OverviewEditor;
 this.discover = _gf30Discover;
+this.i18n = GF30_TRANSLATIONS;
+this.translate = gf30T;
 `, context, {
   filename: sourcePath,
 });
@@ -294,7 +301,37 @@ async function main() {
   assert.equal(ambiguous[0].target_entity, undefined);
   assert.match(ambiguous[0].issues.join(','), /Ambiguous target sensors/);
 
-  console.log('GF30 card: previous safety checks + multi-device/editor tests passed');
+  // Polish, Swedish and German must translate in cards, editor and overview.
+  for (const [language, fragment] of [
+    ['sv', 'Kvitterad måltemperaturstyrning'],
+    ['pl', 'Nadzorowana zmiana temperatury docelowej'],
+    ['de', 'Bestätigte Solltemperatursteuerung'],
+  ]) {
+    const localized = fixture();
+    localized.card.hass.language = language;
+    assert.match(localized.card.render(), new RegExp(fragment));
+    assert.equal(context.translate({ language }, 'supervised'), fragment);
+  }
+  assert.equal(context.translate({ language: 'fr' }, 'arm'), 'ARM TARGET CHANGE');
+  assert.equal(context.translate({ language: 'pl-PL' },
+    'overview_target', { target: '4.0 °C' }), 'Docelowa: 4.0 °C');
+
+  // Every locale must have the same keys as English, with matching variables.
+  const english = Object.keys(context.i18n.en).sort();
+  for (const [language, translations] of Object.entries(context.i18n)) {
+    assert.equal(JSON.stringify(Object.keys(translations).sort()),
+      JSON.stringify(english), `Missing locale keys: ${language}`);
+    for (const key of english) {
+      const expected = [...context.i18n.en[key].matchAll(/\\{([a-z_]+)\\}/g)]
+        .map((match) => match[1]).sort();
+      const actual = [...translations[key].matchAll(/\\{([a-z_]+)\\}/g)]
+        .map((match) => match[1]).sort();
+      assert.equal(JSON.stringify(actual), JSON.stringify(expected),
+        `Locale interpolation mismatch: ${language}/${key}`);
+    }
+  }
+
+  console.log('GF30 card: previous safety, multi-device, editor and locale checks passed');
 }
 
 main().catch((error) => {
