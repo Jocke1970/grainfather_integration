@@ -155,6 +155,22 @@ async function main() {
   assert.equal(test.calls[0][2].device_id, 92245);
   assert.equal(test.calls[0][2].temperature, 21.5);
 
+  // A second confirmation is required if the target changes after arming.
+  const changedTarget = fixture();
+  changedTarget.card._setDraft(21.5);
+  changedTarget.card._arm();
+  changedTarget.card.hass.states['sensor.gf_target'].state = '18.0';
+  await changedTarget.card._apply();
+  assert.equal(changedTarget.calls.length, 0);
+  assert.match(changedTarget.card._error, /changed since arming/);
+
+  // The target service cannot be called by bypassing the ARM step.
+  const unarmed = fixture();
+  unarmed.card._setDraft(21.5);
+  await unarmed.card._apply();
+  assert.equal(unarmed.calls.length, 0);
+  assert.match(unarmed.card._error, /review and confirm/);
+
   // Two units with deliberately different targets and opposite online states.
   // Never pick the first matching entity from a different unit.
   const states = {
@@ -251,6 +267,11 @@ async function main() {
   assert.match(overview.render(), /GF30 #2/);
   overview._select('sensor.gf_2_temp');
   assert.equal(overview._selectedDevice().id, 92245);
+  overview._detailCard = { _armed: true };
+  overview._detailConfigSignature = 'stale';
+  overview._select('sensor.gf_1_temp');
+  assert.equal(overview._detailCard, null);
+  assert.equal(overview._detailConfigSignature, null);
   assert.equal(context.Overview.getStubConfig().columns, 2);
   assert.equal(Card.getStubConfig().temperature_entity, undefined);
 
