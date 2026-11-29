@@ -42,7 +42,11 @@ jobs:
         run: |
           node --check custom_components/grainfather/www/grainfather-gf30-control-card.js
           node --check custom_components/grainfather/www/grainfather-gf30-i18n.js
+          node --check custom_components/grainfather/www/grainfather-fermentation-device-card.js
+          node --check custom_components/grainfather/www/grainfather-brew-session-card-v3.js
+          node --check custom_components/grainfather/www/grainfather-on-tap-card.js
           node tests/gf30_card_smoke.cjs
+          node tests/frontend_locale_smoke.cjs
 
       - name: Ruff new BrewAssistant files
         # Upstream currently contains pre-existing Ruff debt. Keep this branch
