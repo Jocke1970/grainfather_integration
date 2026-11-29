@@ -5,7 +5,7 @@ Upstream: `fidley/grainfather_integration:main`
 Initial upstream base: `f57106cb0f126b387257d47ad6a9d12e7f02b5c7`
 
 
-## 2026.11.0b3 — Localizations (release candidate)
+## 2026.11.0b3 — Localizations (published)
 
 - Added standalone GF30 localization module with English, Swedish, Polish and
   German dictionaries, with consistent keys and automatic HA language selection.
@@ -23,9 +23,10 @@ Initial upstream base: `f57106cb0f126b387257d47ad6a9d12e7f02b5c7`
   accepted MQTT subscriptions/live events, correct per-device UI and target
   commands (temperature change events received).
 
-Release gate: pytest, frontend checks, Ruff, Hassfest and HACS Validate must
-pass on the exact b3 release candidate. Translation review by native speakers
-is welcome; published release status will be recorded after validation.
+Validation completed on PR #16: pytest, frontend localization tests, Ruff,
+Hassfest and HACS Validate passed. Tag `v2026.11.0b3` points to commit
+`1b932cf97acf3ba292fe132c27ccda54201c73eb`, file-identical to
+the tested candidate. Native-speaker review remains welcome.
 
 ## 2026.11.0b2 — Multi-GF30 UI and visual editors (published)
 
