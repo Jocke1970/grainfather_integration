@@ -5,7 +5,7 @@ Upstream: `fidley/grainfather_integration:main`
 Initial upstream base: `f57106cb0f126b387257d47ad6a9d12e7f02b5c7`
 
 
-## 2026.11.0b1 — external GF30 compatibility beta candidate
+## 2026.11.0b1 — external GF30 compatibility beta (published)
 
 Scope:
 - Preserve case-sensitive ESP identifier values from the Grainfather API in
@@ -25,8 +25,11 @@ Origin:
 - Exact-case MQTT topic preservation fixes a confirmed code defect. The root
   cause of the tester's rejections remains unconfirmed until a hardware retest.
 
-Release gate: pytest, Ruff, frontend smoke tests, Hassfest and HACS Validate
-must pass on the same release candidate before publishing.
+Release validation completed on PR #12: pytest, Ruff, JavaScript card tests,
+Hassfest and HACS Validate passed. Tag `v2026.11.0b1` points to merge SHA
+`3dc2312367658588ee5742231a4203925e899692` (file-identical to the
+tested PR candidate). Field verification on the external mixed-case devices
+remains outstanding.
 No new controller command types or relaxation of backend target-write safety.
 
 ## Current verified baseline — 2026-10-06
