@@ -62,37 +62,39 @@ jobs:
           fi
 
           cat > /tmp/release-notes.md <<'EOF'
-          BrewAssistant beta release from `brewassistant-grainfather`.
+          BrewAssistant Grainfather beta 2026.11.0b1
 
-          2026.10 beta baseline:
+          Highlights:
+          - Preserve case-sensitive ESP chip identifiers in MQTT subscriptions,
+            keepalive commands and the existing supervised target-command topic.
+          - Support mixed-case controller identifiers such as prd-WFC-B12-...
+            alongside existing lowercase hexadecimal IDs.
+          - Report MQTT SUBACK responses separately for each GF30 when multiple
+            controllers are discovered under the same Grainfather account.
+          - Separate the controller-online and MQTT connectivity/freshness
+            indicators in the GF30 Supervised Control Card.
+          - Keep connection diagnostics visible when a controller is offline,
+            MQTT telemetry is stale or dashboard entity IDs are incorrect.
+          - Show missing/unavailable entity mappings and candidate local
+            Grainfather entities in the control card.
+          - Disable target edits in the card unless the controller is online,
+            incoming MQTT telemetry is fresh and device/target mappings agree.
+          - Add JavaScript smoke tests and mixed-case/multi-controller MQTT
+            regression tests.
 
-          - new calendar-based beta versioning beginning with 2026.10.0b1
-          - manifest documentation and issue tracker point to the BrewAssistant fork
-          - dedicated GF30 Supervised Control Card with arm/apply + MQTT readback status
-          - 0.5 °C default target step and filtering of locally published command-0 echoes
-          - derived GF30 Controller State enum from verified live runtime signals
+          Safety:
+          - No new controller command types.
+          - Existing backend confirmation, temperature limits and fresh
+            MQTT-readback requirements for target writes are unchanged.
+          - New remote test environments should validate incoming telemetry
+            before attempting any controller writes.
 
-          Modern GF30 ESP/MQTT telemetry runtime:
-
-          - verified REST accessory/controller discovery and ESP chip matching
-          - verified MQTT username/password derivation from the current app
-          - field-verified MQTT TLS/8883 connection and subscriptions
-          - live temperature, target, heat/cool, controller mode/status and metadata
-          - bounded telemetry keepalive matching the app's command 23 behavior
-          - proactive telemetry refresh before the 120-second subscription expires
-          - TLS-only MQTT transport on port 8883; plaintext 1883 fallback removed
-          - command-topic echoes excluded from inbound telemetry freshness
-          - passive observation of non-23 app commands for protocol diagnostics
-          - command observations do not alter telemetry freshness
-          - fresh MQTT events take precedence with automatic REST/history fallback
-          - field-verified command 0 supervised target write with confirm + MQTT readback
-          - command 23 remains limited to telemetry values 15/120
-          - live GF30 controller sensors and binary sensors
-          - no heater, cooling, control-mode, profile, hysteresis or calibration write path
-          - Home Assistant async-safe cached TLS context for raw MQTT
-          - safe connection/write diagnostics and REST/history fallback
-
-          This is a BrewAssistant test build, not an upstream fidley release.
+          Verification note:
+          - The mixed-case identifier defect was confirmed in source code.
+            It is a plausible cause of a remote tester's SUBACK 0x80 errors,
+            but that particular controller has not yet been field-verified.
+          - The release remains a BrewAssistant test build, not a fidley
+            upstream release.
           EOF
 
           gh release create "$TAG" \
