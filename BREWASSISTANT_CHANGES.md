@@ -5,6 +5,30 @@ Upstream: `fidley/grainfather_integration:main`
 Initial upstream base: `f57106cb0f126b387257d47ad6a9d12e7f02b5c7`
 
 
+## 2026.11.0b1 — external GF30 compatibility beta candidate
+
+Scope:
+- Preserve case-sensitive ESP identifier values from the Grainfather API in
+  outgoing MQTT topics (SUBSCRIBE, telemetry keepalive and supervised command 0).
+- Keep normalized internal runtime lookups, with exact-case outbound topic mapping.
+- Split MQTT SUBACK response codes by GF30 (four subscriptions per controller).
+- Improve the GF30 card with distinct Controller and MQTT badges, diagnostics
+  while offline, and helpful messages when configured entity IDs do not exist.
+- Disable card-side target edits when telemetry is stale/unknown or entity/device
+  mapping cannot be safely confirmed.
+- Add mixed-case/multi-controller regression tests and JS card safety checks.
+
+Origin:
+- A tester with two GF30 ESP Wi-Fi controllers (firmware 8.4) reported eight
+  SUBACK 0x80 rejections and valid REST temperature/history data.
+- Our earlier code lowercased mixed-case `prd-WFC-B12-...` IDs in MQTT topics.
+- Exact-case MQTT topic preservation fixes a confirmed code defect. The root
+  cause of the tester's rejections remains unconfirmed until a hardware retest.
+
+Release gate: pytest, Ruff, frontend smoke tests, Hassfest and HACS Validate
+must pass on the same release candidate before publishing.
+No new controller command types or relaxation of backend target-write safety.
+
 ## Current verified baseline — 2026-10-06
 
 Current BrewAssistant candidate: **2026.10.0b6**.
