@@ -484,6 +484,8 @@ class GrainfatherGf30ControlCard extends LitElement {
     this._config = {};
     this._draft = null;
     this._armed = false;
+    this._armedTarget = null;
+    this._armedDeviceId = null;
     this._busy = false;
     this._error = null;
     this._registry = null;
@@ -510,6 +512,8 @@ class GrainfatherGf30ControlCard extends LitElement {
     };
     this._draft = null;
     this._armed = false;
+    this._armedTarget = null;
+    this._armedDeviceId = null;
     this._busy = false;
     this._error = null;
   }
@@ -709,6 +713,8 @@ class GrainfatherGf30ControlCard extends LitElement {
     const rounded = Math.round(parsed / step) * step;
     this._draft = Math.max(min, Math.min(max, Number(rounded.toFixed(2))));
     this._armed = false;
+    this._armedTarget = null;
+    this._armedDeviceId = null;
     this._error = null;
   }
 
@@ -724,11 +730,15 @@ class GrainfatherGf30ControlCard extends LitElement {
     const current = this._currentTarget();
     if (draft == null || current == null || Math.abs(draft - current) < 0.001) return;
     this._armed = true;
+    this._armedTarget = current;
+    this._armedDeviceId = this._deviceId();
     this._error = null;
   }
 
   _cancel() {
     this._armed = false;
+    this._armedTarget = null;
+    this._armedDeviceId = null;
     this._draft = this._currentTarget();
     this._error = null;
   }
@@ -737,9 +747,19 @@ class GrainfatherGf30ControlCard extends LitElement {
     const target = this._draftValue();
     const deviceId = this._deviceId();
     if (!this.hass || target == null || !this._canWrite()) return;
+    if (!this._armed || this._armedTarget !== this._currentTarget()
+      || this._armedDeviceId !== deviceId) {
+      this._armed = false;
+      this._armedTarget = null;
+      this._armedDeviceId = null;
+      this._error = 'Target or controller changed since arming; review and confirm again.';
+      return;
+    }
 
     this._busy = true;
     this._armed = false;
+    this._armedTarget = null;
+    this._armedDeviceId = null;
     this._error = null;
 
     try {
@@ -1231,7 +1251,10 @@ class GrainfatherGf30OverviewCard extends LitElement {
   }
 
   _select(key) {
+    // Switching/closing a device panel must never retain an armed draft.
     this._selectedKey = this._selectedKey === key ? null : key;
+    this._detailCard = null;
+    this._detailConfigSignature = null;
   }
 
   updated(changed) {
