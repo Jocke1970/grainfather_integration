@@ -1,0 +1,94 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Połącz z Grainfather",
+        "description": "Podaj dane logowania do konta Grainfather.",
+        "data": {
+          "email": "E-mail",
+          "password": "Hasło"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Uwierzytelnianie nie powiodło się.",
+      "cannot_connect": "Nie można połączyć się z Grainfather."
+    },
+    "abort": {
+      "already_configured": "To konto Grainfather jest już skonfigurowane."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje Grainfather",
+        "data": {
+          "scan_interval": "Interwał aktualizacji (sekundy)",
+          "include_completed_sessions": "Uwzględnij zakończone sesje warzenia"
+        },
+        "data_description": {
+          "scan_interval": "Częstotliwość odpytywania API Grainfather (w sekundach). Minimum 60 s, maksimum 3600 s.",
+          "include_completed_sessions": "Po wyłączeniu zakończone sesje nie są uwzględniane w danych integracji, a ich encje stają się niedostępne."
+        }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "integration_icon": {
+        "name": "Ikona integracji"
+      },
+      "session_recipe_image": {
+        "name": "Zdjęcie receptury"
+      }
+    },
+    "select": {
+      "session_status": {
+        "name": "Status",
+        "state": {
+          "planning": "Planowanie",
+          "brewing": "Warzenie",
+          "fermenting": "Fermentacja",
+          "conditioning": "Leżakowanie",
+          "completed": "Zakończono",
+          "serving": "Serwowanie"
+        }
+      }
+    },
+    "sensor": {
+      "session_status": {
+        "name": "Status"
+      },
+      "session_abv": {
+        "name": "Zawartość alkoholu"
+      },
+      "session_style": {
+        "name": "Styl"
+      },
+      "session_original_gravity": {
+        "name": "Gęstość początkowa"
+      },
+      "session_final_gravity": {
+        "name": "Gęstość końcowa"
+      },
+      "session_batch_number": {
+        "name": "Numer warki"
+      },
+      "session_batch_variant_name": {
+        "name": "Wariant warki"
+      },
+      "session_recipe_image_url": {
+        "name": "Zdjęcie receptury"
+      },
+      "fermdevice_temperature": {
+        "name": "Temperatura"
+      },
+      "fermdevice_target_temperature": {
+        "name": "Temperatura docelowa"
+      },
+      "fermdevice_gravity": {
+        "name": "Gęstość"
+      }
+    }
+  }
+}
