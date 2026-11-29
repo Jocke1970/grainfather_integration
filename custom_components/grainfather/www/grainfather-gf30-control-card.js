@@ -1127,15 +1127,19 @@ class GrainfatherGf30ControlCardEditor extends LitElement {
     this._updateConfig(next);
   }
 
+  _t(key, values) {
+    return gf30T(this.hass, key, values);
+  }
+
   render() {
     const devices = _gf30Discover(this.hass, this._registry);
     return html`
       <div class="field">
-        <label for="gf30-device">GF30 controller</label>
+        <label for="gf30-device">${this._t('editor_controller')}</label>
         <select id="gf30-device"
           .value=${this._config.temperature_entity || ''}
           @change=${(event) => this._selectDevice(event.target.value)}>
-          <option value="">Select a Grainfather device</option>
+          <option value="">${this._t('editor_select')}</option>
           ${devices.map((device) => html`
             <option value=${device.temperature_entity}
               ?selected=${device.temperature_entity === this._config.temperature_entity}>
@@ -1144,21 +1148,21 @@ class GrainfatherGf30ControlCardEditor extends LitElement {
           `)}
         </select>
         ${!devices.length ? html`
-          <p class="hint">No ESP-linked GF30 has been discovered in Home Assistant yet.</p>
+          <p class="hint">${this._t('editor_no_devices')}</p>
         ` : nothing}
         ${devices.some((device) => device.temperature_entity ===
           this._config.temperature_entity && device.issues.length) ? html`
-          <p class="status">Selected device has unresolved entity mapping.
-            Temperature control will remain disabled.</p>
+          <p class="status">${this._t('editor_mapping_warning')}</p>
         ` : nothing}
       </div>
       <div class="field">
-        <label for="gf30-name">Card title</label>
+        <label for="gf30-name">${this._t('editor_title')}</label>
         <input id="gf30-name" type="text" .value=${this._config.name || ''}
           @change=${(event) => this._field('name', event.target.value)}>
       </div>
       <div class="row">
-        ${[['min', 'Minimum °C'], ['max', 'Maximum °C'], ['step', 'Step °C']]
+        ${[['min', this._t('editor_min')], ['max', this._t('editor_max')],
+          ['step', this._t('editor_step')]]
           .map(([key, label]) => html`
             <div class="field">
               <label>${label}</label>
@@ -1174,8 +1178,7 @@ class GrainfatherGf30ControlCardEditor extends LitElement {
             </div>
           `)}
       </div>
-      <p class="hint">Entities are matched by Grainfather device ID and HA device registry.
-        Actual target changes always require ARM + APPLY and a fresh MQTT readback.</p>
+      <p class="hint">${this._t('editor_hint')}</p>
     `;
   }
 }
@@ -1287,6 +1290,10 @@ class GrainfatherGf30OverviewCard extends LitElement {
     }
   }
 
+  _t(key, values) {
+    return gf30T(this.hass, key, values);
+  }
+
   render() {
     if (!this.hass) return nothing;
     const devices = this._devices().filter((device) =>
@@ -1313,33 +1320,31 @@ class GrainfatherGf30OverviewCard extends LitElement {
                   aria-pressed=${device.key === this._selectedKey ? 'true' : 'false'}>
                   <div class="name">${device.name}</div>
                   <div class="tag ${live ? 'live' : 'problem'}">
-                    ${controller === false ? 'Controller offline' :
-                      controller == null ? 'Controller status unknown' :
-                      live ? '● MQTT live' : 'MQTT not live'}
+                    ${controller === false ? this._t('overview_offline') :
+                      controller == null ? this._t('overview_unknown') :
+                      live ? this._t('overview_live') : this._t('overview_not_live')}
                   </div>
                   <div class="temp">${_fmtTemp(temp?.state)}</div>
-                  <div class="target">Target: ${_fmtTemp(target?.state)}</div>
-                  <div class="tag">${live ? 'Live data' : 'May be REST/history data'}</div>
+                  <div class="target">${this._t('overview_target', { target: _fmtTemp(target?.state) })}</div>
+                  <div class="tag">${live ? this._t('overview_live_data') : this._t('overview_history')}</div>
                   ${device.issues.length ? html`
-                    <div class="tag problem">Mapping: ${device.issues.join(', ')}</div>
+                    <div class="tag problem">${this._t('overview_mapping', { issues: device.issues.join(', ') })}</div>
                   ` : nothing}
                 </button>
               `;
             })}
           </div>
         ` : html`
-          <p class="hint">No ESP-linked Grainfather GF30 found.
-            Check the Grainfather integration and device entities.</p>
+          <p class="hint">${this._t('overview_empty')}</p>
         `}
         ${selected ? html`
           <div class="detail">
-            <div class="hint">Selected: ${selected.name} · ID ${selected.id}.
-              All target changes require explicit confirmation.</div>
+            <div class="hint">${this._t('overview_selected', { name: selected.name, id: selected.id })}</div>
             <div id="gf30-detail-slot"></div>
           </div>
         ` : html`
           ${devices.length ? html`
-            <p class="hint">Select a controller for details and supervised settings.</p>
+            <p class="hint">${this._t('overview_pick')}</p>
           ` : nothing}
         `}
       </ha-card>
@@ -1385,16 +1390,20 @@ class GrainfatherGf30OverviewEditor extends LitElement {
     }));
   }
 
+  _t(key, values) {
+    return gf30T(this.hass, key, values);
+  }
+
   render() {
     return html`
       <div class="field">
-        <label for="gf30-overview-name">Card title</label>
+        <label for="gf30-overview-name">${this._t('editor_title')}</label>
         <input id="gf30-overview-name" type="text"
           .value=${this._config.name || 'Grainfather GF30'}
           @change=${(event) => this._field('name', event.target.value)}>
       </div>
       <div class="field">
-        <label for="gf30-overview-columns">Columns on desktop</label>
+        <label for="gf30-overview-columns">${this._t('editor_columns')}</label>
         <select id="gf30-overview-columns"
           @change=${(event) => this._field('columns', Number(event.target.value))}>
           ${[1, 2, 3].map((n) => html`
@@ -1409,12 +1418,10 @@ class GrainfatherGf30OverviewEditor extends LitElement {
           <input type="checkbox" style="width:auto"
             .checked=${this._config.show_offline !== false}
             @change=${(event) => this._field('show_offline', event.target.checked)}>
-          Show offline controllers
+          ${this._t('editor_offline')}
         </span>
       </label>
-      <p class="note">GF30 controllers are discovered automatically from Grainfather
-        entities and the HA device registry. Select a tile to open its own
-        supervised control panel. No automatic commands are sent.</p>
+      <p class="note">${this._t('editor_overview_hint')}</p>
     `;
   }
 }
