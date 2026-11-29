@@ -1029,12 +1029,385 @@ class GrainfatherGf30ControlCard extends LitElement {
   }
 }
 
+
+// Home Assistant native visual editor. Select the physical device, not a random
+// collection of entities, so status sensors cannot be silently cross-wired.
+class GrainfatherGf30ControlCardEditor extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    _config: { state: true },
+    _registry: { state: true },
+  };
+
+  static styles = css`
+    :host { display: block; }
+    .field { display: grid; gap: 5px; margin: 0 0 16px; }
+    label { font-size: .9rem; font-weight: 600; }
+    select, input {
+      width: 100%; box-sizing: border-box; padding: 11px 9px;
+      border-radius: 9px; color: var(--primary-text-color);
+      background: var(--card-background-color);
+      border: 1px solid var(--divider-color);
+      font: inherit;
+    }
+    .hint { margin: 4px 0 12px; color: var(--secondary-text-color); font-size: .83rem; }
+    .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .status { font-size: .8rem; color: var(--warning-color, #ff9800); }
+  `;
+
+  constructor() {
+    super();
+    this._config = {};
+    this._registry = null;
+    this._registryRequested = false;
+  }
+
+  setConfig(config) {
+    this._config = { ...config };
+  }
+
+  updated(changed) {
+    if (changed.has('hass') && !this._registryRequested) {
+      this._registryRequested = true;
+      _gf30ReadRegistry(this.hass).then((registry) => {
+        this._registry = registry;
+        this.requestUpdate();
+      });
+    }
+  }
+
+  _updateConfig(next) {
+    this._config = next;
+    this.dispatchEvent(new CustomEvent('config-changed', {
+      detail: { config: next },
+      bubbles: true,
+      composed: true,
+    }));
+  }
+
+  _selectDevice(temperatureEntity) {
+    const device = _gf30Discover(this.hass, this._registry)
+      .find((item) => item.temperature_entity === temperatureEntity);
+    if (!device) return;
+    const next = { ...this._config, ..._gf30DeviceConfig(device) };
+    // Empty optional links must not retain an older controller's binary flags.
+    for (const key of ['online_entity', 'heating_entity', 'cooling_entity',
+      'control_active_entity', 'target_entity', 'mapping_issues']) {
+      if (!next[key]) delete next[key];
+    }
+    this._updateConfig(next);
+  }
+
+  _field(name, value) {
+    const next = { ...this._config, [name]: value };
+    this._updateConfig(next);
+  }
+
+  render() {
+    const devices = _gf30Discover(this.hass, this._registry);
+    return html`
+      <div class="field">
+        <label for="gf30-device">GF30 controller</label>
+        <select id="gf30-device"
+          .value=${this._config.temperature_entity || ''}
+          @change=${(event) => this._selectDevice(event.target.value)}>
+          <option value="">Select a Grainfather device</option>
+          ${devices.map((device) => html`
+            <option value=${device.temperature_entity}
+              ?selected=${device.temperature_entity === this._config.temperature_entity}>
+              ${device.name} — ID ${device.id}
+            </option>
+          `)}
+        </select>
+        ${!devices.length ? html`
+          <p class="hint">No ESP-linked GF30 has been discovered in Home Assistant yet.</p>
+        ` : nothing}
+        ${devices.some((device) => device.temperature_entity ===
+          this._config.temperature_entity && device.issues.length) ? html`
+          <p class="status">Selected device has unresolved entity mapping.
+            Temperature control will remain disabled.</p>
+        ` : nothing}
+      </div>
+      <div class="field">
+        <label for="gf30-name">Card title</label>
+        <input id="gf30-name" type="text" .value=${this._config.name || ''}
+          @change=${(event) => this._field('name', event.target.value)}>
+      </div>
+      <div class="row">
+        ${[['min', 'Minimum °C'], ['max', 'Maximum °C'], ['step', 'Step °C']]
+          .map(([key, label]) => html`
+            <div class="field">
+              <label>${label}</label>
+              <input type="number" .value=${String(this._config[key] ??
+                (key === 'min' ? 0 : key === 'max' ? 40 : 0.5))}
+                min=${key === 'step' ? '0.1' : '0'}
+                max=${key === 'step' ? '5' : '40'}
+                step="0.1"
+                @change=${(event) => {
+                  const value = Number(event.target.value);
+                  if (Number.isFinite(value)) this._field(key, value);
+                }}>
+            </div>
+          `)}
+      </div>
+      <p class="hint">Entities are matched by Grainfather device ID and HA device registry.
+        Actual target changes always require ARM + APPLY and a fresh MQTT readback.</p>
+    `;
+  }
+}
+
+// One overview works for one or many controllers; the detail card is a normal
+// supervised control card configured for the selected controller only.
+class GrainfatherGf30OverviewCard extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    _config: { state: true },
+    _registry: { state: true },
+    _selectedKey: { state: true },
+  };
+
+  static styles = css`
+    :host { display: block; }
+    ha-card { padding: 16px; border-radius: 16px; }
+    .heading { font-size: 1.15rem; font-weight: 700; margin-bottom: 12px; }
+    .tiles { display: grid; grid-template-columns:
+      repeat(var(--gf-cols, 2), minmax(0, 1fr)); gap: 12px; }
+    .tile {
+      appearance: none; border: 1px solid var(--divider-color);
+      border-radius: 14px; padding: 13px; text-align: left;
+      background: var(--card-background-color); color: var(--primary-text-color);
+      cursor: pointer; min-width: 0; font: inherit; overflow-wrap: anywhere;
+    }
+    .tile:focus-visible { outline: 2px solid var(--primary-color); }
+    .tile.selected { border: 2px solid var(--primary-color); padding: 12px; }
+    .name { font-weight: 700; margin-bottom: 6px; }
+    .tag { font-size: .75rem; color: var(--secondary-text-color); }
+    .tag.live { color: var(--success-color, #43a047); }
+    .tag.problem { color: var(--warning-color, #ff9800); }
+    .temp { font-size: 1.4rem; font-weight: 800; margin: 6px 0; }
+    .target { font-size: .82rem; color: var(--secondary-text-color); }
+    .detail { margin-top: 16px; border-top: 1px solid var(--divider-color);
+      padding-top: 14px; }
+    .hint { color: var(--secondary-text-color); font-size: .83rem; }
+    @media (max-width: 540px) {
+      .tiles { grid-template-columns: 1fr; }
+    }
+  `;
+
+  constructor() {
+    super();
+    this._config = { name: 'Grainfather GF30', columns: 2, show_offline: true };
+    this._registry = null;
+    this._registryRequested = false;
+    this._selectedKey = null;
+    this._detailCard = null;
+    this._detailConfigSignature = null;
+  }
+
+  setConfig(config) {
+    this._config = { name: 'Grainfather GF30', columns: 2, show_offline: true, ...config };
+  }
+
+  static getCardSize() {
+    return 7;
+  }
+
+  static getConfigElement() {
+    return document.createElement('grainfather-gf30-overview-card-editor');
+  }
+
+  static getStubConfig() {
+    return { type: 'custom:grainfather-gf30-overview-card',
+      name: 'Grainfather GF30', columns: 2, show_offline: true };
+  }
+
+  _devices() {
+    return _gf30Discover(this.hass, this._registry);
+  }
+
+  _selectedDevice() {
+    return this._devices().find((device) =>
+      device.key === this._selectedKey) || null;
+  }
+
+  _select(key) {
+    this._selectedKey = this._selectedKey === key ? null : key;
+  }
+
+  updated(changed) {
+    if (changed.has('hass') && !this._registryRequested) {
+      this._registryRequested = true;
+      _gf30ReadRegistry(this.hass).then((registry) => {
+        this._registry = registry;
+        this.requestUpdate();
+      });
+    }
+    const selected = this._selectedDevice();
+    const slot = this.renderRoot?.querySelector('#gf30-detail-slot');
+    if (!selected || !slot) return;
+    const detailConfig = _gf30DeviceConfig(selected);
+    const signature = JSON.stringify(detailConfig);
+    if (!this._detailCard) {
+      this._detailCard = document.createElement('grainfather-gf30-control-card');
+    }
+    if (signature !== this._detailConfigSignature) {
+      this._detailCard.setConfig(detailConfig);
+      this._detailConfigSignature = signature;
+    }
+    this._detailCard.hass = this.hass;
+    if (slot.firstChild !== this._detailCard) {
+      slot.replaceChildren(this._detailCard);
+    }
+  }
+
+  render() {
+    if (!this.hass) return nothing;
+    const devices = this._devices().filter((device) =>
+      this._config.show_offline !== false
+      || this.hass.states[device.temperature_entity]?.attributes?.controller_online !== false);
+    const selected = this._selectedDevice();
+    const columns = Math.max(1, Math.min(3, _number(this._config.columns) || 2));
+    return html`
+      <ha-card>
+        <div class="heading">${this._config.name}</div>
+        ${devices.length ? html`
+          <div class="tiles" style=${`--gf-cols: ${columns}`}>
+            ${devices.map((device) => {
+              const temp = this.hass.states[device.temperature_entity];
+              const target = this.hass.states[device.target_entity];
+              const attrs = temp?.attributes || {};
+              const live = attrs.live_mqtt_transport_connected === true
+                && attrs.live_mqtt_subscribed === true
+                && attrs.live_mqtt_event_fresh === true;
+              const controller = attrs.controller_online;
+              return html`
+                <button class="tile ${device.key === this._selectedKey ? 'selected' : ''}"
+                  data-device-id=${device.id} @click=${() => this._select(device.key)}
+                  aria-pressed=${device.key === this._selectedKey ? 'true' : 'false'}>
+                  <div class="name">${device.name}</div>
+                  <div class="tag ${live ? 'live' : 'problem'}">
+                    ${controller === false ? 'Controller offline' :
+                      controller == null ? 'Controller status unknown' :
+                      live ? '● MQTT live' : 'MQTT not live'}
+                  </div>
+                  <div class="temp">${_fmtTemp(temp?.state)}</div>
+                  <div class="target">Target: ${_fmtTemp(target?.state)}</div>
+                  <div class="tag">${live ? 'Live data' : 'May be REST/history data'}</div>
+                  ${device.issues.length ? html`
+                    <div class="tag problem">Mapping: ${device.issues.join(', ')}</div>
+                  ` : nothing}
+                </button>
+              `;
+            })}
+          </div>
+        ` : html`
+          <p class="hint">No ESP-linked Grainfather GF30 found.
+            Check the Grainfather integration and device entities.</p>
+        `}
+        ${selected ? html`
+          <div class="detail">
+            <div class="hint">Selected: ${selected.name} · ID ${selected.id}.
+              All target changes require explicit confirmation.</div>
+            <div id="gf30-detail-slot"></div>
+          </div>
+        ` : html`
+          ${devices.length ? html`
+            <p class="hint">Select a controller for details and supervised settings.</p>
+          ` : nothing}
+        `}
+      </ha-card>
+    `;
+  }
+}
+
+class GrainfatherGf30OverviewEditor extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    _config: { state: true },
+  };
+
+  static styles = css`
+    :host { display: block; }
+    .field { display: grid; gap: 6px; margin-bottom: 16px; }
+    label { font-weight: 600; font-size: .9rem; }
+    input, select {
+      width: 100%; box-sizing: border-box;
+      padding: 11px 9px; border: 1px solid var(--divider-color);
+      border-radius: 9px; color: var(--primary-text-color);
+      background: var(--card-background-color); font: inherit;
+    }
+    .note { color: var(--secondary-text-color); font-size: .82rem; }
+  `;
+
+  constructor() {
+    super();
+    this._config = {};
+  }
+
+  setConfig(config) {
+    this._config = { ...config };
+  }
+
+  _field(field, value) {
+    const next = { ...this._config, [field]: value };
+    this._config = next;
+    this.dispatchEvent(new CustomEvent('config-changed', {
+      detail: { config: next },
+      bubbles: true,
+      composed: true,
+    }));
+  }
+
+  render() {
+    return html`
+      <div class="field">
+        <label for="gf30-overview-name">Card title</label>
+        <input id="gf30-overview-name" type="text"
+          .value=${this._config.name || 'Grainfather GF30'}
+          @change=${(event) => this._field('name', event.target.value)}>
+      </div>
+      <div class="field">
+        <label for="gf30-overview-columns">Columns on desktop</label>
+        <select id="gf30-overview-columns"
+          @change=${(event) => this._field('columns', Number(event.target.value))}>
+          ${[1, 2, 3].map((n) => html`
+            <option value=${n} ?selected=${Number(this._config.columns ?? 2) === n}>
+              ${n}
+            </option>
+          `)}
+        </select>
+      </div>
+      <label class="field">
+        <span>
+          <input type="checkbox" style="width:auto"
+            .checked=${this._config.show_offline !== false}
+            @change=${(event) => this._field('show_offline', event.target.checked)}>
+          Show offline controllers
+        </span>
+      </label>
+      <p class="note">GF30 controllers are discovered automatically from Grainfather
+        entities and the HA device registry. Select a tile to open its own
+        supervised control panel. No automatic commands are sent.</p>
+    `;
+  }
+}
+
 customElements.define('grainfather-gf30-control-card', GrainfatherGf30ControlCard);
+customElements.define('grainfather-gf30-control-card-editor', GrainfatherGf30ControlCardEditor);
+customElements.define('grainfather-gf30-overview-card', GrainfatherGf30OverviewCard);
+customElements.define('grainfather-gf30-overview-card-editor', GrainfatherGf30OverviewEditor);
 
 window.customCards = window.customCards || [];
 window.customCards.push({
   type: 'grainfather-gf30-control-card',
   name: 'Grainfather GF30 Supervised Control',
   description: 'Supervised GF30 target control with explicit apply and MQTT readback.',
+  preview: true,
+});
+
+window.customCards.push({
+  type: 'grainfather-gf30-overview-card',
+  name: 'Grainfather GF30 Overview',
+  description: 'Auto-discovered multi-GF30 overview with independent supervised control panels.',
   preview: true,
 });
