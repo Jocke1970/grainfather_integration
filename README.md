@@ -284,6 +284,52 @@ The preferred GF30 dashboard pattern is:
 - unknown diagnostics hidden from the normal view while remaining available in a raw/debug expander.
 
 
+### Multiple GF30s and the Lovelace visual editor (development branch)
+
+The **Grainfather GF30 Overview** custom card discovers all ESP-linked GF30
+temperature entities and groups them by stable Grainfather `device_id` and,
+when available, the Home Assistant device registry. Each tile shows the
+controller name, temperature, target and MQTT status. Select a tile to open
+its own supervised control panel. No controller is automatically selected for
+writes, and switching tiles never sends commands.
+
+Add the overview through **Dashboard → Edit → Add card → Grainfather GF30
+Overview**. The built-in visual editor offers card title, desktop column count
+and whether to display offline controllers. No YAML or manual entity mapping
+is necessary for the overview.
+
+```yaml
+type: custom:grainfather-gf30-overview-card
+name: Grainfather GF30
+columns: 2
+show_offline: true
+```
+
+The existing **Grainfather GF30 Supervised Control** card also has a native
+visual editor. Select exactly one discovered controller from its dropdown;
+the editor binds the temperature, target, online, heating, cooling and
+control-active entities from the selected Grainfather device. The title,
+minimum, maximum and temperature step can also be edited. The default card
+no longer assumes a fixed entity ID, but existing explicit YAML configurations
+remain supported.
+
+**Device isolation:** sensor names are never used as proof of ownership.
+The card requires matching backend device IDs for temperature and target,
+and also checks binary sensor device IDs and HA registry assignments before
+using them. If a binary sensor cannot be verified against the selected
+device, the status is shown as unknown and target writes are blocked.
+Conflicting or missing target sensors also disable the write controls.
+The backend still requires `confirm: true` and fresh MQTT readback.
+
+The HA registry is queried read-only through `config/entity_registry/list`
+and `config/device_registry/list`. If it cannot be loaded, the overview
+can still show backend-attributed readings, but it never guesses binary
+sensor associations from entity names.
+
+**Version note:** these multi-device UI changes are on
+`brewassistant-grainfather` and are **not included** in the published
+`2026.11.0b1`. They require a new beta and hardware verification.
+
 ### GF30 Supervised Control Card
 
 The integration now includes `grainfather-gf30-control-card.js`, a dedicated target
