@@ -13,10 +13,11 @@ bounded supervised target-temperature write path.
 
 ## Current BrewAssistant baseline
 
-Previous published prerelease: **2026.10.0b7**  
-Next candidate: **2026.11.0b1** (pending CI, Hassfest and HACS validation)  
+Latest published prerelease: **2026.11.0b1**  
+Release tag: **[v2026.11.0b1](https://github.com/Jocke1970/grainfather_integration/releases/tag/v2026.11.0b1)**  
 Includes: **mixed-case ESP/MQTT identifiers, multi-GF30 subscription diagnostics, offline-safe UI and supervised target-write safeguards**  
-Field verification: **remote `prd-WFC-B12-...` controllers still need read-only MQTT validation after release**
+Validation: **BrewAssistant CI, Hassfest and HACS Validate passed on PR #12; tagged release is file-identical to the tested candidate**  
+Field verification: **remote `prd-WFC-B12-...` controllers still need read-only MQTT validation**
 
 Verified on a real Grainfather GF30 / ESP-linked controller:
 
