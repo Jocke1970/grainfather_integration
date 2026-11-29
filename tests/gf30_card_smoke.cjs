@@ -164,6 +164,16 @@ async function main() {
   assert.equal(changedTarget.calls.length, 0);
   assert.match(changedTarget.card._error, /changed since arming/);
 
+  // Loss of live telemetry immediately invalidates an armed draft.
+  const disconnectedWhileArmed = fixture();
+  disconnectedWhileArmed.card._setDraft(21.5);
+  disconnectedWhileArmed.card._arm();
+  disconnectedWhileArmed.card.hass.states['sensor.gf_temp']
+    .attributes.live_mqtt_event_fresh = false;
+  disconnectedWhileArmed.card.updated(new Map([['hass', true]]));
+  assert.equal(disconnectedWhileArmed.card._armed, false);
+  assert.match(disconnectedWhileArmed.card._error, /arm the target again/);
+
   // The target service cannot be called by bypassing the ARM step.
   const unarmed = fixture();
   unarmed.card._setDraft(21.5);
