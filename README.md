@@ -13,10 +13,11 @@ bounded supervised target-temperature write path.
 
 ## Current BrewAssistant baseline
 
-Latest published prerelease: **2026.11.0b2**  
-Next release candidate: **2026.11.0b3** (translations; pending full validation)  
-New in candidate: **English, Swedish, Polish and German GF30 controller and overview localization, visual editors, Home Assistant integration translations and legacy card languages**  
-Hardware verification: **a remote tester confirmed two mixed-case ESP controllers, accepted MQTT subscriptions, live events and target commands on b2**
+Latest published prerelease: **2026.11.0b3**  
+Release tag: **[v2026.11.0b3](https://github.com/Jocke1970/grainfather_integration/releases/tag/v2026.11.0b3)**  
+Includes: **English, Swedish, Polish and German GF30 controller/overview translations, visual editors, integration translations and older dashboard cards**  
+Validation: **BrewAssistant CI, Hassfest and HACS Validate passed on PR #16; release is file-identical to the tested candidate**  
+Hardware verification: **a remote tester confirmed two mixed-case ESP controllers, accepted MQTT subscriptions, live events and target command events on b2; translated b3 UI awaits user review**
 
 Verified on a real Grainfather GF30 / ESP-linked controller:
 
