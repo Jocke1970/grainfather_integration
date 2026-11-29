@@ -62,39 +62,32 @@ jobs:
           fi
 
           cat > /tmp/release-notes.md <<'EOF'
-          BrewAssistant Grainfather beta 2026.11.0b1
+          BrewAssistant Grainfather beta 2026.11.0b2
 
-          Highlights:
-          - Preserve case-sensitive ESP chip identifiers in MQTT subscriptions,
-            keepalive commands and the existing supervised target-command topic.
-          - Support mixed-case controller identifiers such as prd-WFC-B12-...
-            alongside existing lowercase hexadecimal IDs.
-          - Report MQTT SUBACK responses separately for each GF30 when multiple
-            controllers are discovered under the same Grainfather account.
-          - Separate the controller-online and MQTT connectivity/freshness
-            indicators in the GF30 Supervised Control Card.
-          - Keep connection diagnostics visible when a controller is offline,
-            MQTT telemetry is stale or dashboard entity IDs are incorrect.
-          - Show missing/unavailable entity mappings and candidate local
-            Grainfather entities in the control card.
-          - Disable target edits in the card unless the controller is online,
-            incoming MQTT telemetry is fresh and device/target mappings agree.
-          - Add JavaScript smoke tests and mixed-case/multi-controller MQTT
-            regression tests.
+          Multi-GF30 user interface:
+          - New auto-discovery overview Lovelace card for one or multiple
+            ESP-linked Grainfather GF30 controllers on the same account.
+          - Select any GF30 tile to inspect its individual supervised target
+            controls, MQTT state, and offline-safe connection diagnostics.
+          - Native visual card editors for both the overview and single-GF30
+            control cards (no manual entity ID guessing required).
+          - Per-device binding via Grainfather device IDs and HA device registry;
+            GF30 binary sensors now expose stable device identity attributes.
+          - Reject mixed-device online/heating/cooling/target mappings and
+            ambiguous target sensors; no implicit selection of first GF30.
+          - Additional multi-device and UI editor JavaScript regression tests.
+
+          Inherited from 2026.11.0b1:
+          - Preserve case-sensitive ESP identifier in MQTT SUBSCRIBE/PUBLISH.
+          - Per-device MQTT SUBACK diagnostics for accounts with multiple GF30s.
 
           Safety:
-          - No new controller command types.
-          - Existing backend confirmation, temperature limits and fresh
-            MQTT-readback requirements for target writes are unchanged.
-          - New remote test environments should validate incoming telemetry
-            before attempting any controller writes.
+          - No new controller command types or automatic target writes.
+          - Existing backend confirmation and fresh MQTT-readback requirements
+            remain unchanged.
+          - Multiple-device UI has not yet been verified on two live controllers.
 
-          Verification note:
-          - The mixed-case identifier defect was confirmed in source code.
-            It is a plausible cause of a remote tester's SUBACK 0x80 errors,
-            but that particular controller has not yet been field-verified.
-          - The release remains a BrewAssistant test build, not a fidley
-            upstream release.
+          BrewAssistant prerelease, not an upstream fidley release.
           EOF
 
           gh release create "$TAG" \
