@@ -452,6 +452,6 @@ export function gf30T(hass, key, values = {}) {
   const language = gf30Language(hass);
   const template = GF30_TRANSLATIONS[language][key] ?? GF30_TRANSLATIONS.en[key];
   if (template === undefined) return key;
-  return template.replace(/\\{([a-z_]+)\\}/g, (_match, name) =>
+  return template.replace(/\{([a-z_]+)\}/g, (_match, name) =>
     Object.hasOwn(values, name) ? String(values[name]) : `{${name}}`);
 }
