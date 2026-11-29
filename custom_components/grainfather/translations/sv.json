@@ -1,0 +1,94 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Anslut till Grainfather",
+        "description": "Ange inloggningsuppgifterna för ditt Grainfather-konto.",
+        "data": {
+          "email": "E-post",
+          "password": "Lösenord"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Autentiseringen misslyckades.",
+      "cannot_connect": "Det gick inte att ansluta till Grainfather."
+    },
+    "abort": {
+      "already_configured": "Detta Grainfather-konto är redan konfigurerat."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Grainfather-inställningar",
+        "data": {
+          "scan_interval": "Uppdateringsintervall (sekunder)",
+          "include_completed_sessions": "Inkludera avslutade bryggsessioner"
+        },
+        "data_description": {
+          "scan_interval": "Hur ofta Grainfathers moln-API hämtas (sekunder). Minst 60 s och högst 3600 s.",
+          "include_completed_sessions": "Om alternativet är avstängt filtreras avslutade sessioner bort och deras entiteter blir otillgängliga."
+        }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "integration_icon": {
+        "name": "Integrationsikon"
+      },
+      "session_recipe_image": {
+        "name": "Receptbild"
+      }
+    },
+    "select": {
+      "session_status": {
+        "name": "Status",
+        "state": {
+          "planning": "Planering",
+          "brewing": "Bryggning",
+          "fermenting": "Jäsning",
+          "conditioning": "Lagring",
+          "completed": "Avslutad",
+          "serving": "Servering"
+        }
+      }
+    },
+    "sensor": {
+      "session_status": {
+        "name": "Status"
+      },
+      "session_abv": {
+        "name": "Alkoholhalt"
+      },
+      "session_style": {
+        "name": "Ölstil"
+      },
+      "session_original_gravity": {
+        "name": "Stamvörtstyrka"
+      },
+      "session_final_gravity": {
+        "name": "Slutdensitet"
+      },
+      "session_batch_number": {
+        "name": "Bryggnummer"
+      },
+      "session_batch_variant_name": {
+        "name": "Bryggvariant"
+      },
+      "session_recipe_image_url": {
+        "name": "Receptbild"
+      },
+      "fermdevice_temperature": {
+        "name": "Temperatur"
+      },
+      "fermdevice_target_temperature": {
+        "name": "Måltemperatur"
+      },
+      "fermdevice_gravity": {
+        "name": "Densitet"
+      }
+    }
+  }
+}
