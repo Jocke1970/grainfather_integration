@@ -3,6 +3,8 @@
 export const GF30_TRANSLATIONS = {
   en: {
     supervised: 'Supervised target control',
+    yes: 'Yes',
+    no: 'No',
     controller_online: 'CONTROLLER ONLINE',
     controller_offline: 'CONTROLLER OFFLINE',
     controller_unknown: 'CONTROLLER UNKNOWN',
@@ -113,6 +115,8 @@ export const GF30_TRANSLATIONS = {
   },
   sv: {
     supervised: 'Kvitterad måltemperaturstyrning',
+    yes: 'Ja',
+    no: 'Nej',
     controller_online: 'KONTROLLER ONLINE',
     controller_offline: 'KONTROLLER OFFLINE',
     controller_unknown: 'KONTROLLER OKÄND',
@@ -223,6 +227,8 @@ export const GF30_TRANSLATIONS = {
   },
   pl: {
     supervised: 'Nadzorowana zmiana temperatury docelowej',
+    yes: 'Tak',
+    no: 'Nie',
     controller_online: 'STEROWNIK ONLINE',
     controller_offline: 'STEROWNIK OFFLINE',
     controller_unknown: 'STAN STEROWNIKA NIEZNANY',
@@ -333,6 +339,8 @@ export const GF30_TRANSLATIONS = {
   },
   de: {
     supervised: 'Bestätigte Solltemperatursteuerung',
+    yes: 'Ja',
+    no: 'Nein',
     controller_online: 'CONTROLLER ONLINE',
     controller_offline: 'CONTROLLER OFFLINE',
     controller_unknown: 'CONTROLLER UNBEKANNT',
