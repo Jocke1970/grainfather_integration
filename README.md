@@ -14,10 +14,9 @@ bounded supervised target-temperature write path.
 ## Current BrewAssistant baseline
 
 Latest published prerelease: **2026.11.0b1**  
-Release tag: **[v2026.11.0b1](https://github.com/Jocke1970/grainfather_integration/releases/tag/v2026.11.0b1)**  
-Includes: **mixed-case ESP/MQTT identifiers, multi-GF30 subscription diagnostics, offline-safe UI and supervised target-write safeguards**  
-Validation: **BrewAssistant CI, Hassfest and HACS Validate passed on PR #12; tagged release is file-identical to the tested candidate**  
-Field verification: **remote `prd-WFC-B12-...` controllers still need read-only MQTT validation**
+Next release candidate: **2026.11.0b2** (pending CI, Hassfest and HACS Validate)  
+New in candidate: **automatic multi-GF30 overview, native Lovelace visual editors and strict per-controller sensor ownership checks**  
+Field verification: **remote mixed-case ESP controllers and multi-device UI still need hardware testing**
 
 Verified on a real Grainfather GF30 / ESP-linked controller:
 
@@ -326,9 +325,9 @@ and `config/device_registry/list`. If it cannot be loaded, the overview
 can still show backend-attributed readings, but it never guesses binary
 sensor associations from entity names.
 
-**Version note:** these multi-device UI changes are on
-`brewassistant-grainfather` and are **not included** in the published
-`2026.11.0b1`. They require a new beta and hardware verification.
+**Version note:** these multi-device UI changes are included in the
+`2026.11.0b2` release candidate. They were **not** included in
+`2026.11.0b1` and still require CI validation and hardware verification.
 
 ### GF30 Supervised Control Card
 
