@@ -1231,7 +1231,10 @@ class GrainfatherGf30OverviewCard extends LitElement {
   }
 
   _select(key) {
+    // Switching/closing a device panel must never retain an armed draft.
     this._selectedKey = this._selectedKey === key ? null : key;
+    this._detailCard = null;
+    this._detailConfigSignature = null;
   }
 
   updated(changed) {
