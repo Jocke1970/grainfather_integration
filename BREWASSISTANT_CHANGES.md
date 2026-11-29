@@ -5,6 +5,29 @@ Upstream: `fidley/grainfather_integration:main`
 Initial upstream base: `f57106cb0f126b387257d47ad6a9d12e7f02b5c7`
 
 
+## 2026.11.0b2 — Multi-GF30 UI and visual editors (release candidate)
+
+- A new `custom:grainfather-gf30-overview-card` automatically displays all
+  ESP-linked Grainfather GF30 controllers on the account.
+- Each controller has its own overview tile and explicit selected detail panel;
+  selecting a device does not send an MQTT command.
+- The overview's native Lovelace editor supports title, desktop columns and
+  showing offline controllers.
+- The existing `custom:grainfather-gf30-control-card` now has a visual editor
+  for selecting the physical controller and changing display / target limits.
+- Per-device binding uses backend Grainfather device IDs and optional HA registry
+  ownership verification, never friendly names or list positions.
+- All GF30 binary sensor entities expose stable read-only `device_id` and
+  `grainfather_measurement` attributes to support safe status grouping.
+- Mismatched temperature/target/online/heating/cooling/control-active entities
+  block target writes; ambiguous/missing target mapping fails closed.
+- The card no longer ships a misleading hardcoded default controller entity.
+- No new MQTT command types, automation or change to backend readback safety.
+
+Validation gate: BrewAssistant CI, JavaScript smoke tests, Hassfest and
+HACS Validate must pass on the exact candidate before beta publication.
+Runtime / UI verification on multiple hardware controllers is still required.
+
 ## 2026.11.0b1 — external GF30 compatibility beta (published)
 
 Scope:
