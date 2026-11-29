@@ -13,11 +13,11 @@ function _number(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function _diagnosticValue(value) {
+function _diagnosticValue(value, hass) {
   if (value == null || value === '' || value === 'unknown' || value === 'unavailable') {
     return '—';
   }
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'boolean') return gf30T(hass, value ? 'yes' : 'no');
   return String(value);
 }
 
@@ -1019,7 +1019,7 @@ class GrainfatherGf30ControlCard extends LitElement {
           <div class="diag-grid">
             ${this._diagnosticRows().map(([name, value]) => html`
               <div class="diag-row">
-                <span>${name}</span><span>${_diagnosticValue(value)}</span>
+                <span>${name}</span><span>${_diagnosticValue(value, this.hass)}</span>
               </div>
             `)}
           </div>
