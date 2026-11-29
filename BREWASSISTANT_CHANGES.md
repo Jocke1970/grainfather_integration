@@ -5,7 +5,7 @@ Upstream: `fidley/grainfather_integration:main`
 Initial upstream base: `f57106cb0f126b387257d47ad6a9d12e7f02b5c7`
 
 
-## 2026.11.0b2 — Multi-GF30 UI and visual editors (release candidate)
+## 2026.11.0b2 — Multi-GF30 UI and visual editors (published)
 
 - A new `custom:grainfather-gf30-overview-card` automatically displays all
   ESP-linked Grainfather GF30 controllers on the account.
@@ -24,9 +24,11 @@ Initial upstream base: `f57106cb0f126b387257d47ad6a9d12e7f02b5c7`
 - The card no longer ships a misleading hardcoded default controller entity.
 - No new MQTT command types, automation or change to backend readback safety.
 
-Validation gate: BrewAssistant CI, JavaScript smoke tests, Hassfest and
-HACS Validate must pass on the exact candidate before beta publication.
-Runtime / UI verification on multiple hardware controllers is still required.
+Validation completed on PR #14: BrewAssistant CI (pytest, Ruff,
+JavaScript smoke tests), Hassfest and HACS Validate passed. The published tag
+`v2026.11.0b2` points to commit `255a5c0a9b508f584cfe8c8a8eb17bf00bc5c69d`,
+file-identical to the tested candidate. Runtime/UI verification with
+multiple live GF30 controllers is still required.
 
 ## 2026.11.0b1 — external GF30 compatibility beta (published)
 
