@@ -41,6 +41,7 @@ jobs:
       - name: GF30 card smoke tests
         run: |
           node --check custom_components/grainfather/www/grainfather-gf30-control-card.js
+          node --check custom_components/grainfather/www/grainfather-gf30-i18n.js
           node tests/gf30_card_smoke.cjs
 
       - name: Ruff new BrewAssistant files
