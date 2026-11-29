@@ -500,6 +500,13 @@ class GrainfatherGf30ControlCard extends LitElement {
         this.requestUpdate();
       });
     }
+    // A previous confirmation must not survive disconnects or identity changes.
+    if (changed.has('hass') && this._armed && !this._canWrite()) {
+      this._armed = false;
+      this._armedTarget = null;
+      this._armedDeviceId = null;
+      this._error = 'GF30 connection or mapping changed; arm the target again.';
+    }
   }
 
   setConfig(config) {
