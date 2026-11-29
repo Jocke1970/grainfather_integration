@@ -486,16 +486,21 @@ class GrainfatherGf30ControlCard extends LitElement {
     this._armed = false;
     this._busy = false;
     this._error = null;
+    this._registry = null;
+    this._registryRequested = false;
+  }
+
+  updated(changed) {
+    if (changed.has('hass') && !this._registryRequested) {
+      this._registryRequested = true;
+      _gf30ReadRegistry(this.hass).then((registry) => {
+        this._registry = registry;
+        this.requestUpdate();
+      });
+    }
   }
 
   setConfig(config) {
-    if (!config?.temperature_entity) {
-      throw new Error('temperature_entity is required');
-    }
-    if (!config?.target_entity) {
-      throw new Error('target_entity is required');
-    }
-
     this._config = {
       name: 'Grainfather GF30',
       min: DEFAULT_MIN,
@@ -540,7 +545,25 @@ class GrainfatherGf30ControlCard extends LitElement {
     return _number(this._temperatureState()?.attributes?.device_id);
   }
 
+  _entityBelongsToDevice(entityId) {
+    if (!entityId) return false;
+    const entity = this._state(entityId);
+    const temperature = this._temperatureState();
+    const id = _number(temperature?.attributes?.device_id);
+    if (!entity || id == null) return false;
+    const entityId = _number(entity.attributes?.device_id);
+    const registry = this._registry;
+    if (registry?.entities) {
+      const byId = new Map(registry.entities.map((entry) => [entry.entity_id, entry]));
+      const tempDevice = byId.get(this._config.temperature_entity)?.device_id;
+      const linkedDevice = byId.get(entityId)?.device_id;
+      if (tempDevice && linkedDevice && tempDevice !== linkedDevice) return false;
+    }
+    return entityId === id;
+  }
+
   _binaryState(entityId) {
+    if (!this._entityBelongsToDevice(entityId)) return null;
     const value = this._state(entityId)?.state;
     return value === 'on' ? true : value === 'off' ? false : null;
   }
@@ -548,7 +571,8 @@ class GrainfatherGf30ControlCard extends LitElement {
   _controllerStatus() {
     const configured = this._config.online_entity;
     if (configured) {
-      const entity = this._state(configured);
+      const entity = this._entityBelongsToDevice(configured)
+        ? this._state(configured) : undefined;
       if (!entity) {
         return { key: 'unknown', label: 'CONTROLLER UNKNOWN', icon: 'mdi:help-network' };
       }
@@ -604,7 +628,8 @@ class GrainfatherGf30ControlCard extends LitElement {
       ['target_entity', 'Target'],
       ['online_entity', 'Controller Online'],
     ];
-    const issues = required.flatMap(([key, label]) => {
+    const issues = [...(this._config.mapping_issues || [])];
+    issues.push(...required.flatMap(([key, label]) => {
       const id = this._config[key];
       if (!id) return key === 'online_entity' ? [] : [`${label}: not configured`];
       const entity = this._state(id);
@@ -613,11 +638,29 @@ class GrainfatherGf30ControlCard extends LitElement {
         return [`${label}: ${id} (${entity.state})`];
       }
       return [];
-    });
+    }));
     const tempId = _number(this._temperatureState()?.attributes?.device_id);
     const targetId = _number(this._targetState()?.attributes?.device_id);
+    if (this._targetState() && targetId == null) {
+      issues.push('Target entity does not expose a Grainfather device ID');
+    }
+    if (tempId == null && this._temperatureState()) {
+      issues.push('Temperature entity does not expose a Grainfather device ID');
+    }
     if (tempId != null && targetId != null && tempId !== targetId) {
       issues.push(`Temperature/Target device ID mismatch: ${tempId} vs ${targetId}`);
+    }
+    for (const [field, label] of [
+      ['online_entity', 'Controller Online'],
+      ['heating_entity', 'Heating'],
+      ['cooling_entity', 'Cooling'],
+      ['control_active_entity', 'Control Active'],
+    ]) {
+      const entityId = this._config[field];
+      if (entityId && this._state(entityId)
+        && !this._entityBelongsToDevice(entityId)) {
+        issues.push(`${label}: entity belongs to another or unverified GF30`);
+      }
     }
     const configuredId = _number(this._config.device_id);
     if (configuredId != null && tempId != null && configuredId !== tempId) {
@@ -976,15 +1019,13 @@ class GrainfatherGf30ControlCard extends LitElement {
     `;
   }
 
+  static getConfigElement() {
+    return document.createElement('grainfather-gf30-control-card-editor');
+  }
+
   static getStubConfig() {
-    return {
-      temperature_entity: 'sensor.grainfather_gf30_temperature',
-      target_entity: 'sensor.grainfather_gf30_target_temperature',
-      online_entity: 'binary_sensor.grainfather_gf30_controller_online',
-      heating_entity: 'binary_sensor.grainfather_gf30_heating',
-      cooling_entity: 'binary_sensor.grainfather_gf30_cooling',
-      control_active_entity: 'binary_sensor.grainfather_gf30_control_active',
-    };
+    // No implicit first-device selection: the visual editor binds one GF30.
+    return { type: 'custom:grainfather-gf30-control-card', name: 'Grainfather GF30' };
   }
 }
 
