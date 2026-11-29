@@ -1,0 +1,94 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit Grainfather verbinden",
+        "description": "Gib die Anmeldedaten deines Grainfather-Kontos ein.",
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Authentifizierung fehlgeschlagen.",
+      "cannot_connect": "Verbindung zu Grainfather nicht möglich."
+    },
+    "abort": {
+      "already_configured": "Dieses Grainfather-Konto ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Grainfather-Einstellungen",
+        "data": {
+          "scan_interval": "Aktualisierungsintervall (Sekunden)",
+          "include_completed_sessions": "Abgeschlossene Brausitzungen einbeziehen"
+        },
+        "data_description": {
+          "scan_interval": "Abfrageintervall der Grainfather-Cloud-API in Sekunden (mindestens 60, höchstens 3600).",
+          "include_completed_sessions": "Wenn deaktiviert, werden abgeschlossene Sitzungen herausgefiltert und ihre Entitäten sind nicht verfügbar."
+        }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "integration_icon": {
+        "name": "Integrationssymbol"
+      },
+      "session_recipe_image": {
+        "name": "Rezeptbild"
+      }
+    },
+    "select": {
+      "session_status": {
+        "name": "Status",
+        "state": {
+          "planning": "Planung",
+          "brewing": "Brauen",
+          "fermenting": "Gärung",
+          "conditioning": "Reifung",
+          "completed": "Abgeschlossen",
+          "serving": "Ausschank"
+        }
+      }
+    },
+    "sensor": {
+      "session_status": {
+        "name": "Status"
+      },
+      "session_abv": {
+        "name": "Alkoholgehalt"
+      },
+      "session_style": {
+        "name": "Bierstil"
+      },
+      "session_original_gravity": {
+        "name": "Stammwürze"
+      },
+      "session_final_gravity": {
+        "name": "Endvergärungsgrad"
+      },
+      "session_batch_number": {
+        "name": "Sudnummer"
+      },
+      "session_batch_variant_name": {
+        "name": "Sudvariante"
+      },
+      "session_recipe_image_url": {
+        "name": "Rezeptbild"
+      },
+      "fermdevice_temperature": {
+        "name": "Temperatur"
+      },
+      "fermdevice_target_temperature": {
+        "name": "Solltemperatur"
+      },
+      "fermdevice_gravity": {
+        "name": "Dichte"
+      }
+    }
+  }
+}
