@@ -640,47 +640,48 @@ class GrainfatherGf30ControlCard extends LitElement {
 
   _entityIssues() {
     const required = [
-      ['temperature_entity', 'Temperature'],
-      ['target_entity', 'Target'],
-      ['online_entity', 'Controller Online'],
+      ['temperature_entity', this._t('field_temperature')],
+      ['target_entity', this._t('field_target')],
+      ['online_entity', this._t('field_online')],
     ];
     const issues = [...(this._config.mapping_issues || [])];
     issues.push(...required.flatMap(([key, label]) => {
       const id = this._config[key];
-      if (!id) return key === 'online_entity' ? [] : [`${label}: not configured`];
+      if (!id) return key === 'online_entity' ? [] :
+        [this._t('mapping_not_configured', { label })];
       const entity = this._state(id);
-      if (!entity) return [`${label}: ${id} (not found)`];
+      if (!entity) return [this._t('mapping_not_found', { label, entity: id })];
       if (entity.state === 'unknown' || entity.state === 'unavailable') {
-        return [`${label}: ${id} (${entity.state})`];
+        return [this._t('mapping_unknown', { label, entity: id, state: entity.state })];
       }
       return [];
     }));
     const tempId = _number(this._temperatureState()?.attributes?.device_id);
     const targetId = _number(this._targetState()?.attributes?.device_id);
     if (this._targetState() && targetId == null) {
-      issues.push('Target entity does not expose a Grainfather device ID');
+      issues.push(this._t('mapping_no_id_target'));
     }
     if (tempId == null && this._temperatureState()) {
-      issues.push('Temperature entity does not expose a Grainfather device ID');
+      issues.push(this._t('mapping_no_id_temp'));
     }
     if (tempId != null && targetId != null && tempId !== targetId) {
-      issues.push(`Temperature/Target device ID mismatch: ${tempId} vs ${targetId}`);
+      issues.push(this._t('mapping_temp_target_mismatch', { temp: tempId, target: targetId }));
     }
     for (const [field, label] of [
-      ['online_entity', 'Controller Online'],
-      ['heating_entity', 'Heating'],
-      ['cooling_entity', 'Cooling'],
-      ['control_active_entity', 'Control Active'],
+      ['online_entity', this._t('field_online')],
+      ['heating_entity', this._t('field_heating')],
+      ['cooling_entity', this._t('field_cooling')],
+      ['control_active_entity', this._t('field_active')],
     ]) {
       const entityId = this._config[field];
       if (entityId && this._state(entityId)
         && !this._entityBelongsToDevice(entityId)) {
-        issues.push(`${label}: entity belongs to another or unverified GF30`);
+        issues.push(this._t('mapping_wrong_owner', { label }));
       }
     }
     const configuredId = _number(this._config.device_id);
     if (configuredId != null && tempId != null && configuredId !== tempId) {
-      issues.push(`Configured device ID ${configuredId} differs from sensor ${tempId}`);
+      issues.push(this._t('mapping_config_mismatch', { configured: configuredId, actual: tempId }));
     }
     return issues;
   }
@@ -826,25 +827,25 @@ class GrainfatherGf30ControlCard extends LitElement {
     const controller = this._controllerStatus();
     const mqtt = this._mqttStatus();
     return [
-      ['Controller', controller.label],
-      ['MQTT', mqtt.label],
-      ['Broker', attrs.live_mqtt_broker],
-      ['Broker connected', attrs.live_mqtt_transport_connected],
-      ['MQTT subscribed', attrs.live_mqtt_subscribed],
-      ['Subscription codes', attrs.live_mqtt_subscription_codes?.join(', ')],
-      ['Event fresh', attrs.live_mqtt_event_fresh],
-      ['Event age (seconds)', attrs.live_mqtt_event_age_seconds],
-      ['Last MQTT event', attrs.live_mqtt_event_last_received_at],
-      ['Last MQTT topic', attrs.live_mqtt_last_topic],
-      ['Temperature source', attrs.effective_temperature_source],
-      ['Target source', this._targetState()?.attributes?.effective_target_temperature_source],
-      ['Last MQTT error', attrs.live_mqtt_last_error],
-      ['Last target request', attrs.target_write_last_requested_at],
-      ['Requested target', attrs.target_write_last_requested_value],
-      ['Target-write result', attrs.target_write_last_result],
-      ['Readback target', attrs.target_write_last_readback_value],
-      ['Readback time', attrs.target_write_last_readback_at],
-      ['Device ID', this._deviceId()],
+      [this._t('diag_controller'), controller.label],
+      [this._t('diag_mqtt'), mqtt.label],
+      [this._t('diag_broker'), attrs.live_mqtt_broker],
+      [this._t('diag_broker_connected'), attrs.live_mqtt_transport_connected],
+      [this._t('diag_subscribed'), attrs.live_mqtt_subscribed],
+      [this._t('diag_codes'), attrs.live_mqtt_subscription_codes?.join(', ')],
+      [this._t('diag_event_fresh'), attrs.live_mqtt_event_fresh],
+      [this._t('diag_event_age'), attrs.live_mqtt_event_age_seconds],
+      [this._t('diag_last_event'), attrs.live_mqtt_event_last_received_at],
+      [this._t('diag_last_topic'), attrs.live_mqtt_last_topic],
+      [this._t('diag_temp_source'), attrs.effective_temperature_source],
+      [this._t('diag_target_source'), this._targetState()?.attributes?.effective_target_temperature_source],
+      [this._t('diag_last_error'), attrs.live_mqtt_last_error],
+      [this._t('diag_last_request'), attrs.target_write_last_requested_at],
+      [this._t('diag_requested'), attrs.target_write_last_requested_value],
+      [this._t('diag_result'), attrs.target_write_last_result],
+      [this._t('diag_readback'), attrs.target_write_last_readback_value],
+      [this._t('diag_readback_time'), attrs.target_write_last_readback_at],
+      [this._t('diag_device_id'), this._deviceId()],
     ];
   }
 
