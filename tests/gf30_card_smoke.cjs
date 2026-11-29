@@ -15,14 +15,25 @@ const html = (strings, ...values) => strings.reduce(
   '',
 );
 const context = {
-  LitElement: class {},
+  LitElement: class {
+    dispatchEvent(event) { this.lastEvent = event; }
+    requestUpdate() {}
+  },
   css: html,
   html,
   nothing: '',
   customElements: { define() {} },
   window: {},
+  CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
+  document: { createElement: (name) => ({ name }) },
 };
-vm.runInNewContext(source + '\nthis.Card = GrainfatherGf30ControlCard;', context, {
+vm.runInNewContext(source + `
+this.Card = GrainfatherGf30ControlCard;
+this.Overview = GrainfatherGf30OverviewCard;
+this.CardEditor = GrainfatherGf30ControlCardEditor;
+this.OverviewEditor = GrainfatherGf30OverviewEditor;
+this.discover = _gf30Discover;
+`, context, {
   filename: sourcePath,
 });
 const Card = context.Card;
@@ -40,7 +51,13 @@ function fixture(options = {}) {
   const states = {
     'sensor.gf_temp': { state: '21.4', attributes: attrs },
     'sensor.gf_target': { state: '17.0', attributes: { device_id: 92245 } },
-    'binary_sensor.gf_online': { state: 'on', attributes: {} },
+    'binary_sensor.gf_online': {
+      state: 'on', attributes: {
+        grainfather_entity_type: 'fermentation_device',
+        grainfather_measurement: 'controller_online',
+        device_id: 92245,
+      },
+    },
   };
   if (options.tempAttributes) Object.assign(attrs, options.tempAttributes);
   if (options.targetAttributes) {
@@ -138,7 +155,115 @@ async function main() {
   assert.equal(test.calls[0][2].device_id, 92245);
   assert.equal(test.calls[0][2].temperature, 21.5);
 
-  console.log('GF30 card: 12 smoke checks passed');
+  // Two units with deliberately different targets and opposite online states.
+  // Never pick the first matching entity from a different unit.
+  const states = {
+    'sensor.gf_1_temp': { state: '20.5', attributes: {
+      grainfather_entity_type: 'fermentation_device',
+      grainfather_measurement: 'temperature',
+      controller_transport: 'esp_mqtt', device_id: 69883,
+      controller_online: true, live_mqtt_transport_connected: true,
+      live_mqtt_subscribed: true, live_mqtt_event_fresh: true,
+      friendly_name: '#1 Temperature',
+    } },
+    'sensor.gf_1_target': { state: '20.0', attributes: {
+      grainfather_entity_type: 'fermentation_device',
+      grainfather_measurement: 'target_temperature', device_id: 69883,
+    } },
+    'binary_sensor.gf_1_online': { state: 'on', attributes: {
+      grainfather_entity_type: 'fermentation_device',
+      grainfather_measurement: 'controller_online', device_id: 69883,
+    } },
+    'sensor.gf_2_temp': { state: '16.5', attributes: {
+      grainfather_entity_type: 'fermentation_device',
+      grainfather_measurement: 'temperature',
+      controller_transport: 'esp_mqtt', device_id: 92245,
+      controller_online: false, live_mqtt_transport_connected: true,
+      live_mqtt_subscribed: true, live_mqtt_event_fresh: true,
+      friendly_name: '#2 Temperature',
+    } },
+    'sensor.gf_2_target': { state: '17.0', attributes: {
+      grainfather_entity_type: 'fermentation_device',
+      grainfather_measurement: 'target_temperature', device_id: 92245,
+    } },
+    'binary_sensor.gf_2_online': { state: 'off', attributes: {
+      grainfather_entity_type: 'fermentation_device',
+      grainfather_measurement: 'controller_online', device_id: 92245,
+    } },
+  };
+  const registry = {
+    devices: [
+      { id: 'ha-one', name: 'GF30 #1' },
+      { id: 'ha-two', name: 'GF30 #2' },
+    ],
+    entities: Object.keys(states).map((entity_id) => ({
+      entity_id,
+      device_id: entity_id.includes('gf_1_') ? 'ha-one' : 'ha-two',
+      platform: 'grainfather',
+    })),
+  };
+  const hass = { states, callService: async () => {} };
+  const discovered = context.discover(hass, registry);
+  assert.equal(discovered.length, 2);
+  assert.equal(discovered[0].name, 'GF30 #1');
+  assert.equal(discovered[0].target_entity, 'sensor.gf_1_target');
+  assert.equal(discovered[0].online_entity, 'binary_sensor.gf_1_online');
+  assert.equal(discovered[1].target_entity, 'sensor.gf_2_target');
+  assert.equal(discovered[1].online_entity, 'binary_sensor.gf_2_online');
+  assert.equal(discovered[0].issues.length, 0);
+  assert.equal(discovered[1].issues.length, 0);
+
+  const first = new Card();
+  first.setConfig({ temperature_entity: 'sensor.gf_1_temp',
+    target_entity: 'sensor.gf_1_target', online_entity: 'binary_sensor.gf_2_online' });
+  first.hass = hass;
+  first._registry = registry;
+  assert.equal(first._canWrite(), false);
+  assert.match(first.render(), /another or unverified GF30/);
+
+  const second = new Card();
+  second.setConfig({ temperature_entity: 'sensor.gf_2_temp',
+    target_entity: 'sensor.gf_1_target', online_entity: 'binary_sensor.gf_2_online' });
+  second.hass = hass;
+  second._registry = registry;
+  assert.equal(second._canWrite(), false);
+  assert.match(second.render(), /device ID mismatch/);
+
+  const editor = new context.CardEditor();
+  editor.setConfig({ type: 'custom:grainfather-gf30-control-card' });
+  editor.hass = hass;
+  editor._registry = registry;
+  editor._selectDevice('sensor.gf_1_temp');
+  assert.equal(editor.lastEvent.type, 'config-changed');
+  assert.equal(editor.lastEvent.detail.config.device_id, 69883);
+  assert.equal(editor.lastEvent.detail.config.online_entity, 'binary_sensor.gf_1_online');
+  editor._selectDevice('sensor.gf_2_temp');
+  assert.equal(editor.lastEvent.detail.config.device_id, 92245);
+  assert.equal(editor.lastEvent.detail.config.online_entity, 'binary_sensor.gf_2_online');
+  assert.equal(editor.lastEvent.detail.config.target_entity, 'sensor.gf_2_target');
+
+  const overview = new context.Overview();
+  overview.setConfig({ type: 'custom:grainfather-gf30-overview-card' });
+  overview.hass = hass;
+  overview._registry = registry;
+  assert.equal(overview._devices().length, 2);
+  assert.match(overview.render(), /GF30 #1/);
+  assert.match(overview.render(), /GF30 #2/);
+  overview._select('sensor.gf_2_temp');
+  assert.equal(overview._selectedDevice().id, 92245);
+  assert.equal(context.Overview.getStubConfig().columns, 2);
+  assert.equal(Card.getStubConfig().temperature_entity, undefined);
+
+  // Ambiguous target mappings must fail closed, not control a guessed target.
+  states['sensor.gf_1_target_duplicate'] = { state: '18.0', attributes: {
+    grainfather_entity_type: 'fermentation_device',
+    grainfather_measurement: 'target_temperature', device_id: 69883,
+  } };
+  const ambiguous = context.discover(hass, registry);
+  assert.equal(ambiguous[0].target_entity, undefined);
+  assert.match(ambiguous[0].issues.join(','), /Ambiguous target sensors/);
+
+  console.log('GF30 card: previous safety checks + multi-device/editor tests passed');
 }
 
 main().catch((error) => {
