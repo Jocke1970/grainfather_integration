@@ -322,9 +322,9 @@ async function main() {
     assert.equal(JSON.stringify(Object.keys(translations).sort()),
       JSON.stringify(english), `Missing locale keys: ${language}`);
     for (const key of english) {
-      const expected = [...context.i18n.en[key].matchAll(/\\{([a-z_]+)\\}/g)]
+      const expected = [...context.i18n.en[key].matchAll(/\{([a-z_]+)\}/g)]
         .map((match) => match[1]).sort();
-      const actual = [...translations[key].matchAll(/\\{([a-z_]+)\\}/g)]
+      const actual = [...translations[key].matchAll(/\{([a-z_]+)\}/g)]
         .map((match) => match[1]).sort();
       assert.equal(JSON.stringify(actual), JSON.stringify(expected),
         `Locale interpolation mismatch: ${language}/${key}`);
