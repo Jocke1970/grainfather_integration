@@ -551,7 +551,7 @@ class GrainfatherGf30ControlCard extends LitElement {
     const temperature = this._temperatureState();
     const id = _number(temperature?.attributes?.device_id);
     if (!entity || id == null) return false;
-    const entityId = _number(entity.attributes?.device_id);
+    const linkedId = _number(entity.attributes?.device_id);
     const registry = this._registry;
     if (registry?.entities) {
       const byId = new Map(registry.entities.map((entry) => [entry.entity_id, entry]));
@@ -559,7 +559,7 @@ class GrainfatherGf30ControlCard extends LitElement {
       const linkedDevice = byId.get(entityId)?.device_id;
       if (tempDevice && linkedDevice && tempDevice !== linkedDevice) return false;
     }
-    return entityId === id;
+    return linkedId === id;
   }
 
   _binaryState(entityId) {
