@@ -6,6 +6,7 @@
 > The fork's `main` remains upstream-tracking.
 > See [BREWASSISTANT_CHANGES.md](BREWASSISTANT_CHANGES.md) for verified protocol research,
 > safety boundaries and release-by-release development notes.
+> For upstream maintainers: [ESP/MQTT, GF30 UI and translation porting guide](docs/UPSTREAM_PORTING.md).
 
 Custom Home Assistant integration for Grainfather cloud data and modern GF30 ESP/MQTT
 telemetry, including brew sessions, fermentation devices, live controller state and a
